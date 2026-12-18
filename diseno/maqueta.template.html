@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Portal Nacional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F2F3F6;        /* gris frío, como los fondos de iPhone */
+    --card: #FFFFFF;
+    --ink: #0B1220;
+    --soft: #667085;
+    --faint: #98A2B3;
+    --line: #EEF0F4;
+    --navy: #17305C;      /* único color de acento */
+    --navy-2: #0D1C38;
+    --tint: #EAF0FA;      /* azul muy suave para los íconos */
+    --red: #D7261E;       /* rojo del logo: Uruguay y avisos */
+    --ok: #12A150;
+    --warn: #E09B1A;
+    --ui: 'Plus Jakarta Sans', Inter, -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+    --brand: Montserrat, 'Segoe UI', system-ui, sans-serif;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 20px rgba(16,24,40,.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0E1014; color: var(--ink); font: 15px/1.45 var(--ui); -webkit-font-smoothing: antialiased; }
+  .page { max-width: 1700px; margin: 0 auto; padding: 56px 28px 90px; }
+  .intro { color: #ECEDEF; max-width: 820px; margin-bottom: 36px; }
+  .intro h1 { font: 700 32px/1.2 var(--brand); letter-spacing: -0.01em; }
+  .intro p { color: #9DA3AE; margin-top: 12px; font-size: 16px; }
+  .row-title { color: #ECEDEF; font: 700 20px var(--brand); margin: 64px 0 6px; }
+  .row-sub { color: #8A909B; margin-bottom: 22px; }
+  [data-i] { display: inline-grid; place-items: center; }
+  [data-i] svg { width: 100%; height: 100%; }
+
+  /* ---------- Marca ---------- */
+  .brand-board { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+  .brand-dark, .brand-light { border-radius: 32px; padding: 44px; min-height: 320px; display: flex; align-items: center; }
+  .brand-dark { background: radial-gradient(120% 120% at 20% 0%, #1F3D72 0%, #0D1C38 60%); gap: 30px; }
+  .brand-light { background: #F2F3F6; justify-content: space-around; }
+  .wordmark { font-family: var(--brand); line-height: 1; color: #F4F5F7; }
+  .wordmark b { display: block; font-weight: 800; font-size: 44px; letter-spacing: -0.02em; }
+  .wordmark span { display: block; font-weight: 500; font-size: 13px; letter-spacing: .32em; text-transform: uppercase; margin-top: 14px; opacity: .7; }
+  .opt { text-align: center; }
+  .opt small { display: block; color: var(--soft); font-size: 13px; margin-top: 12px; font-weight: 500; }
+  .opt .sizes { display: flex; gap: 10px; justify-content: center; align-items: end; margin-top: 12px; }
+  .app-icon { filter: drop-shadow(0 8px 18px rgba(13,28,56,.18)); }
+
+  /* ---------- iPhone ---------- */
+  .phones { display: flex; gap: 34px; overflow-x: auto; padding: 8px 4px 18px; scroll-snap-type: x mandatory; }
+  .phone-wrap { flex: none; scroll-snap-align: start; }
+  .phone { position: relative; width: 372px; height: 790px; border-radius: 60px; padding: 12px;
+    background: linear-gradient(145deg, #4A4D55, #1C1D21 30%, #2A2C31 70%, #55585F);
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18), 0 40px 80px rgba(0,0,0,.5); }
+  .phone::before { content: ""; position: absolute; right: -3px; top: 190px; width: 3px; height: 92px; border-radius: 0 3px 3px 0; background: #3A3C42; }
+  .phone::after { content: ""; position: absolute; left: -3px; top: 160px; width: 3px; height: 60px; border-radius: 3px 0 0 3px; background: #3A3C42; box-shadow: 0 78px 0 #3A3C42; }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 48px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 4px #000; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 118px; height: 34px; border-radius: 20px; background: #000; z-index: 20; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; justify-content: space-between; align-items: center; padding: 4px 30px 0 38px; font: 600 16px var(--ui); letter-spacing: -0.01em; z-index: 15; }
+  .status .ic { display: flex; gap: 6px; align-items: center; }
+  .status.light { color: #fff; }
+  .home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--ink); z-index: 30; }
+  .home-ind.light { background: #fff; }
+  .scroll { position: absolute; inset: 54px 0 0; overflow: hidden; padding: 8px 18px 120px; }
+  .caption { color: #C5C9D0; text-align: center; margin-top: 16px; font-size: 14px; font-weight: 500; }
+  .caption small { display: block; color: #7D838E; font-weight: 400; margin-top: 2px; }
+
+  /* Barra de abajo estilo iPhone */
+  /* Barra de abajo flotante (como N26 y el iOS nuevo): una isla de vidrio separada del borde */
+  .tabbar { position: absolute; left: 14px; right: 14px; bottom: 24px; height: 66px; padding: 0 6px; border-radius: 33px;
+    background: rgba(255,255,255,.78); backdrop-filter: saturate(180%) blur(22px); -webkit-backdrop-filter: saturate(180%) blur(22px);
+    box-shadow: 0 0 0 .5px rgba(16,24,40,.08), 0 12px 32px rgba(16,24,40,.16); display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+  .tab { flex: 1; height: 54px; display: grid; place-content: center; justify-items: center; gap: 2px; font-size: 10.5px; color: #7C8494; font-weight: 600; border-radius: 27px; }
+  .tab [data-i] { width: 23px; height: 23px; }
+  .tab.on { color: var(--navy); background: var(--tint); }
+  .scroll::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 130px; background: linear-gradient(to top, var(--bg) 25%, rgba(242,243,246,0)); pointer-events: none; }
+
+  /* Encabezado grande (como Ajustes o Salud del iPhone) */
+  .head { display: flex; justify-content: space-between; align-items: flex-end; margin: 10px 2px 18px; }
+  .head small { display: block; color: var(--soft); font-size: 14px; font-weight: 500; }
+  .head h2 { font: 800 31px/1.1 var(--ui); letter-spacing: -0.03em; margin-top: 2px; }
+  .round { width: 40px; height: 40px; border-radius: 50%; background: var(--card); display: grid; place-items: center; position: relative; box-shadow: var(--shadow); color: var(--ink); }
+  .round [data-i] { width: 20px; height: 20px; }
+  .round.navy { background: var(--navy); color: #fff; }
+  .badge { position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px #fff; }
+  .me { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #2B4C86, #17305C); color: #fff; display: grid; place-items: center; font: 700 14px var(--ui); }
+
+  .card { background: var(--card); border-radius: 24px; padding: 20px; box-shadow: var(--shadow); }
+  .hero { background: radial-gradient(130% 140% at 100% 0%, #2C5397 0%, #17305C 45%, #0D1C38 100%); color: #fff; border-radius: 26px; padding: 20px 20px 18px; position: relative; overflow: hidden; }
+  .hero .lbl { font-size: 13.5px; opacity: .75; font-weight: 500; }
+  .hero .num { font: 800 52px/1 var(--ui); letter-spacing: -0.04em; margin: 10px 0 8px; }
+  .hero .num small { font-size: 17px; font-weight: 600; letter-spacing: 0; opacity: .7; margin-left: 4px; }
+  .hero .up { font-size: 13px; font-weight: 600; color: #8FF0B6; }
+  .hero .spark { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 4px; align-items: end; height: 56px; }
+  .hero .spark i { width: 7px; border-radius: 4px; background: rgba(255,255,255,.22); }
+  .hero .spark i:last-child { background: #fff; }
+  .hero .dots { position: absolute; right: -18px; top: -10px; opacity: .14; }
+
+  .h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 24px 4px 10px; }
+  .h3 b { font: 700 19px var(--ui); letter-spacing: -0.02em; }
+  .h3 a { font-size: 14px; color: var(--navy); font-weight: 600; text-decoration: none; }
+
+  /* Lo que se puede hacer: a la vista */
+  .do { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--card); border-radius: 20px; padding: 14px; box-shadow: var(--shadow); position: relative; }
+  .tile .chip { width: 38px; height: 38px; border-radius: 12px; background: var(--tint); color: var(--navy); display: grid; place-items: center; margin-bottom: 12px; }
+  .tile .chip [data-i] { width: 20px; height: 20px; }
+  .tile b { display: block; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .tile span { display: block; font-size: 12.5px; color: var(--soft); margin-top: 1px; }
+  .tile .badge { top: 14px; right: 14px; box-shadow: none; }
+  .tile.main { background: var(--navy); color: #fff; }
+  .tile.main .chip { background: rgba(255,255,255,.14); color: #fff; }
+  .tile.main span { color: rgba(255,255,255,.7); }
+
+  .list { background: var(--card); border-radius: 22px; padding: 2px 16px; box-shadow: var(--shadow); }
+  .item { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+  .item + .item { box-shadow: 0 -1px 0 var(--line); }
+  .av { width: 40px; height: 40px; border-radius: 50%; background: var(--tint); color: var(--navy); display: grid; place-items: center; font: 700 13px var(--ui); flex: none; }
+  .av [data-i] { width: 19px; height: 19px; }
+  .av.red { background: #FDECEC; color: var(--red); }
+  .av.ok { background: #E7F7EE; color: var(--ok); }
+  .av.warn { background: #FDF3E1; color: #B7791F; }
+  .item .t { flex: 1; min-width: 0; }
+  .item .t b { display: block; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .t span { color: var(--soft); font-size: 13px; }
+  .item .r { text-align: right; font-size: 12.5px; color: var(--soft); white-space: nowrap; }
+  .item .r b { display: block; color: var(--ink); font-size: 15px; font-weight: 700; }
+  .chev { color: #C3C8D1; width: 16px; height: 16px; flex: none; }
+  .st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .st.ok { color: var(--ok); } .st.warn { color: #C98410; } .st.bad { color: var(--red); }
+
+  .search { display: flex; align-items: center; gap: 8px; background: #E6E8EE; border-radius: 14px; height: 42px; padding: 0 12px; color: #8A92A0; font-size: 15.5px; margin-bottom: 12px; }
+  .search [data-i] { width: 18px; height: 18px; }
+  .segment { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #E6E8EE; border-radius: 11px; padding: 2px; margin-bottom: 16px; }
+  .segment span { text-align: center; font-size: 13px; font-weight: 600; padding: 6px 0; border-radius: 9px; color: var(--ink); }
+  .segment span.on { background: #fff; box-shadow: 0 2px 6px rgba(16,24,40,.12); }
+  .meter { width: 48px; height: 5px; border-radius: 3px; background: var(--line); margin: 6px 0 0 auto; overflow: hidden; }
+  .meter i { display: block; height: 100%; border-radius: 3px; }
+
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .kpi { background: var(--card); border-radius: 20px; padding: 15px 16px; box-shadow: var(--shadow); }
+  .kpi span { color: var(--soft); font-size: 13px; font-weight: 500; }
+  .kpi b { display: block; font: 800 26px var(--ui); letter-spacing: -0.03em; margin-top: 2px; }
+  .kpi b small { font-size: 14px; color: var(--soft); font-weight: 600; letter-spacing: 0; }
+
+  /* Pasar lista */
+  .navbar { display: flex; align-items: center; gap: 2px; color: var(--navy); font-weight: 500; font-size: 16px; margin: 8px 0 2px; }
+  .navbar [data-i] { width: 22px; height: 22px; }
+  .navbar .sp { flex: 1; }
+  .progress { height: 8px; border-radius: 4px; background: var(--line); margin-top: 12px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 25%; border-radius: 4px; background: var(--ok); }
+  .tick { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; box-shadow: inset 0 0 0 2px #D5D9E0; color: transparent; }
+  .tick [data-i] { width: 17px; height: 17px; }
+  .tick.on { background: var(--ok); box-shadow: none; color: #fff; }
+  .bottom-cta { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 18px 30px; background: linear-gradient(to top, var(--bg) 70%, rgba(242,243,246,0)); z-index: 10; }
+  .btn { height: 54px; border-radius: 16px; background: var(--navy); color: #fff; font: 600 16.5px var(--ui); display: grid; place-items: center; letter-spacing: -0.01em; }
+  .btn.ghost { background: transparent; color: var(--navy); height: 44px; }
+
+  /* Entrar */
+  .login { position: absolute; inset: 54px 0 0; padding: 44px 24px 34px; display: flex; flex-direction: column; background: #fff; }
+  .login .lock { display: flex; align-items: center; gap: 14px; }
+  .login .lock b { display: block; font: 800 22px/1 var(--brand); letter-spacing: -0.01em; }
+  .login .lock span { display: block; font: 500 10.5px var(--brand); letter-spacing: .26em; text-transform: uppercase; color: var(--soft); margin-top: 6px; }
+  .login h2 { font: 800 30px/1.12 var(--ui); letter-spacing: -0.03em; margin: 56px 0 8px; }
+  .login p { color: var(--soft); font-size: 16px; }
+  .fields { margin-top: 26px; background: var(--bg); border-radius: 16px; }
+  .fields div { height: 56px; padding: 9px 16px 0; font-size: 16px; }
+  .fields div + div { box-shadow: 0 -1px 0 #E3E6EC; }
+  .fields label { display: block; font-size: 12px; color: var(--soft); font-weight: 500; }
+  .login .btn { margin-top: 18px; }
+  .foot { margin-top: auto; text-align: center; color: var(--faint); font-size: 12.5px; }
+
+  /* ---------- Inicio ----------
+     Sin zoom ni viajes de cámara: aparece el logo de la iglesia, después el del Portal, y carga.
+     Solo se anima transparencia, posición corta y el trazo del celular (lo que el teléfono mueve liviano). */
+  .splash { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 75% at 50% 42%, #142B55 0%, #0B1834 55%, #060E20 100%);
+    --e-out: cubic-bezier(0.23, 1, 0.32, 1); --e-io: cubic-bezier(0.77, 0, 0.175, 1); }
+  .church { position: absolute; left: 0; right: 0; top: 41%; transform: translateY(-50%); text-align: center; opacity: 0; }
+  .church-logo { display: block; width: 286px; margin: 0 auto; }
+  .portal { position: absolute; left: 0; right: 0; top: 41%; transform: translateY(-50%); text-align: center; }
+  .portal .mark { position: relative; width: 116px; height: 180px; margin: 0 auto; }
+  .portal .mark canvas { position: absolute; opacity: 0; }
+  .portal .mark svg { position: absolute; inset: 0; overflow: visible; }
+  .portal .frame { fill: none; stroke: #fff; stroke-width: 3.2; stroke-dasharray: 560; stroke-dashoffset: 560; }
+  .portal .isl { fill: #fff; opacity: 0; }
+  .portal h3 { margin-top: 26px; color: #F4F5F7; font: 800 30px/1 var(--brand); letter-spacing: -0.02em; opacity: 0; transform: translateY(8px); }
+  .portal small { display: block; margin-top: 10px; color: #9FAAC0; font: 500 10.5px var(--brand); letter-spacing: .3em; opacity: 0; }
+  .loader { position: absolute; left: 50%; bottom: 120px; width: 120px; height: 3px; margin-left: -60px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; opacity: 0; }
+  .loader i { position: absolute; inset: 0; width: 40%; border-radius: 2px; background: #fff; transform: translateX(-100%); }
+
+  /* Primera vez del día (≈3 segundos) */
+  .splash.play .church { animation: churchInOut 1.9s var(--e-out) forwards; }
+  .splash.play .frame { animation: draw .9s 1.85s var(--e-io) forwards; }
+  .splash.play .mark canvas { animation: mapIn .7s 2.15s var(--e-out) forwards; }
+  .splash.play .isl { animation: fadeIn .3s 2.55s ease forwards; }
+  .splash.play .portal h3 { animation: up .7s 2.45s var(--e-out) forwards; }
+  .splash.play .portal small { animation: fadeIn .7s 2.7s ease forwards; }
+  .splash.play .loader { animation: fadeIn .4s 3s ease forwards; }
+  .splash.play .loader i { animation: load 1.1s 3s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+
+  /* Las demás veces: el ícono y listo, como cualquier app */
+  .splash.quick .church { display: none; }
+  .splash.quick .frame { stroke-dashoffset: 0; }
+  .splash.quick .mark canvas, .splash.quick .isl { opacity: 1; }
+  .splash.quick .portal { animation: quickIn .35s var(--e-out) both; }
+  .splash.quick .portal h3, .splash.quick .portal small { opacity: 1; transform: none; }
+  .splash.quick .loader { opacity: 1; animation: fadeIn .3s .25s both; }
+  .splash.quick .loader i { animation: load 1.1s .25s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+
+  @keyframes churchInOut {
+    0% { opacity: 0; transform: translateY(calc(-50% + 10px)); }
+    30% { opacity: 1; transform: translateY(-50%); }
+    78% { opacity: 1; transform: translateY(-50%); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+    100% { opacity: 0; transform: translateY(calc(-50% - 10px)); }
+  }
+  @keyframes pulse { 0% { opacity: 0; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } 100% { opacity: .5; transform: scale(1); } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes mapIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes up { to { opacity: 1; transform: none; } }
+  @keyframes quickIn { from { opacity: 0; transform: translateY(-50%) scale(.97); } to { opacity: 1; transform: translateY(-50%); } }
+  @keyframes load { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+  /* Quien pidió menos movimiento: solo fundidos, sin desplazamientos */
+  @media (prefers-reduced-motion: reduce) {
+    .splash.play .church { animation: fadeOnly 1.9s ease forwards; }
+    .splash.play .frame { animation: none; stroke-dashoffset: 0; opacity: 0; animation: fadeIn .4s 1.85s forwards; }
+    .splash.play .mark canvas, .splash.play .portal h3 { animation: fadeIn .4s 1.95s forwards; transform: none; }
+  }
+  @keyframes fadeOnly { 0% { opacity: 0; } 25%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+  .replay { position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); border: 0; background: rgba(255,255,255,.1); color: #fff; font: 600 13px var(--ui); padding: 10px 18px; border-radius: 999px; cursor: pointer; }
+
+  /* ---------- Computadora ---------- */
+  .window { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 40px 80px rgba(0,0,0,.45); }
+  .chrome { height: 46px; background: #E9EBEF; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+  .chrome i { width: 12px; height: 12px; border-radius: 50%; background: #FF5F57; } .chrome i:nth-child(2) { background: #FEBC2E; } .chrome i:nth-child(3) { background: #28C840; }
+  .url { margin: 0 auto; width: 420px; height: 28px; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: #5B6270; }
+  .url [data-i] { width: 12px; height: 12px; }
+  .desk { display: grid; grid-template-columns: 250px 1fr; min-height: 760px; background: var(--bg); }
+  .side { background: #fff; padding: 22px 14px; display: flex; flex-direction: column; box-shadow: 1px 0 0 var(--line); }
+  .side .brand { display: flex; align-items: center; gap: 11px; margin: 0 8px 22px; }
+  .side .brand b { display: block; font: 800 16px/1 var(--brand); letter-spacing: -0.01em; }
+  .side .brand span { display: block; font: 500 9px var(--brand); letter-spacing: .24em; text-transform: uppercase; color: var(--soft); margin-top: 5px; }
+  .side .grp { font-size: 12px; color: var(--faint); font-weight: 600; margin: 16px 12px 6px; }
+  .nav { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 11px; color: #3A4250; font-weight: 500; font-size: 14.5px; }
+  .nav [data-i] { width: 19px; height: 19px; color: #7A8291; }
+  .nav.on { background: var(--tint); color: var(--navy); font-weight: 700; }
+  .nav.on [data-i] { color: var(--navy); }
+  .nav em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: var(--red); border-radius: 10px; padding: 1px 7px; }
+  .side .who { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: var(--bg); }
+  .side .who b { display: block; font-size: 14px; } .side .who span { font-size: 12px; color: var(--soft); }
+  .main { padding: 28px 34px 34px; }
+  .main-top { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .main-top .ttl { flex: 1; }
+  .main-top small { color: var(--soft); font-size: 14px; font-weight: 500; }
+  .main-top h2 { font: 800 30px/1.15 var(--ui); letter-spacing: -0.03em; }
+  .main-top .search { width: 320px; margin: 0; background: #fff; box-shadow: var(--shadow); }
+  .do4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .do4 .tile { display: flex; align-items: center; gap: 14px; padding: 16px; }
+  .do4 .tile .chip { margin: 0; width: 44px; height: 44px; }
+  .g3 { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .g2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-top: 14px; }
+  .lbl { color: var(--soft); font-size: 13.5px; font-weight: 500; }
+  .big { font: 800 40px/1 var(--ui); letter-spacing: -0.04em; margin: 10px 0 6px; }
+  .up { font-size: 13px; font-weight: 600; color: var(--ok); } .down { font-size: 13px; font-weight: 600; color: var(--red); }
+  .card .list { box-shadow: none; padding: 0; border-radius: 0; }
+  .card .h3 { margin: 0 0 4px; }
+  .steps { display: grid; gap: 10px; margin-top: 12px; }
+  .step { display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 500; }
+  .step .tick { width: 26px; height: 26px; }
+  .step .tick [data-i] { width: 15px; height: 15px; }
+  .step.todo { color: var(--soft); }
+  .split { display: flex; gap: 8px; margin-top: 16px; }
+  .split div { flex: 1; } .split b { display: block; font-size: 17px; font-weight: 700; } .split span { font-size: 12.5px; color: var(--soft); }
+  .split i { display: block; height: 6px; border-radius: 3px; margin-bottom: 8px; }
+
+  @media (max-width: 1150px) { .brand-board, .g3, .g2 { grid-template-columns: 1fr; } .do4 { grid-template-columns: 1fr 1fr; } .desk { grid-template-columns: 1fr; } .side { display: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="intro">
+    <h1>Portal Nacional · propuesta de diseño 2</h1>
+    <p>Ícono con el mapa de Uruguay adentro de un celular. Al abrir: el logo de la iglesia, después el del Portal y carga; las demás veces, solo el logo. Barra de abajo flotante. Pantallas con detalles de iPhone, fondo gris frío (sin el crema) y todo lo que se puede hacer, a la vista.</p>
+  </div>
+
+  <div class="row-title">1 · Ícono y marca</div>
+  <div class="row-sub">Tres opciones de ícono para elegir. Todas con el mapa de puntitos de Uruguay dentro de un celular.</div>
+  <div class="brand-board">
+    <div class="brand-dark">
+      <svg class="app-icon" data-icon="a" width="128" height="128" viewBox="0 0 112 112"></svg>
+      <div class="wordmark"><b>Portal Nacional</b><span>IEANJESÚS Uruguay</span></div>
+    </div>
+    <div class="brand-light">
+      <div class="opt"><svg class="app-icon" data-icon="a" width="96" height="96" viewBox="0 0 112 112"></svg><small>Opción A · azul</small>
+        <div class="sizes"><svg data-icon="a" width="44" height="44" viewBox="0 0 112 112"></svg><svg data-icon="a" width="24" height="24" viewBox="0 0 112 112" data-small="1"></svg></div></div>
+      <div class="opt"><svg class="app-icon" data-icon="b" width="96" height="96" viewBox="0 0 112 112"></svg><small>Opción B · blanco</small>
+        <div class="sizes"><svg data-icon="b" width="44" height="44" viewBox="0 0 112 112"></svg><svg data-icon="b" width="24" height="24" viewBox="0 0 112 112" data-small="1"></svg></div></div>
+      <div class="opt"><svg class="app-icon" data-icon="c" width="96" height="96" viewBox="0 0 112 112"></svg><small>Opción C · rojo</small>
+        <div class="sizes"><svg data-icon="c" width="44" height="44" viewBox="0 0 112 112"></svg><svg data-icon="c" width="24" height="24" viewBox="0 0 112 112" data-small="1"></svg></div></div>
+    </div>
+  </div>
+
+  <div class="row-title">2 · En el celular</div>
+  <div class="row-sub">Deslizá hacia el costado para ver todas. Abajo siempre están las 5 partes principales, sin menús escondidos.</div>
+  <div class="phones">
+
+    <!-- Inicio: primera vez del día -->
+    <div class="phone-wrap"><div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status light"><span>9:41</span><span class="ic">__STATUS__</span></div>
+      <div class="splash" id="splash1">
+        <div class="church">
+          <img class="church-logo" src="data:image/png;base64,__LOGO__" alt="Iglesia Evangélica Apostólica del Nombre de Jesús">
+        </div>
+        <div class="portal">
+          <div class="mark"><canvas class="cv-uy"></canvas>
+            <svg viewBox="0 0 116 180"><rect class="frame" x="1.6" y="1.6" width="112.8" height="176.8" rx="26"/><rect class="isl" x="44" y="11" width="28" height="7" rx="3.5"/></svg></div>
+          <h3>Portal Nacional</h3>
+          <small>IEANJESÚS URUGUAY</small>
+        </div>
+        <div class="loader"><i></i></div>
+        <button class="replay" onclick="playSplash('splash1','play')">↻ Ver de nuevo</button>
+      </div>
+      <div class="home-ind light"></div>
+    </div></div><div class="caption">Al abrir, la primera vez del día<small>logo de la iglesia → Portal → carga · unos 3 segundos</small></div></div>
+
+    <!-- Inicio: las demás veces -->
+    <div class="phone-wrap"><div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status light"><span>9:41</span><span class="ic">__STATUS__</span></div>
+      <div class="splash" id="splash2">
+        <div class="portal">
+          <div class="mark"><canvas class="cv-uy"></canvas>
+            <svg viewBox="0 0 116 180"><rect class="frame" x="1.6" y="1.6" width="112.8" height="176.8" rx="26"/><rect class="isl" x="44" y="11" width="28" height="7" rx="3.5"/></svg></div>
+          <h3>Portal Nacional</h3>
+          <small>IEANJESÚS URUGUAY</small>
+        </div>
+        <div class="loader"><i></i></div>
+        <button class="replay" onclick="playSplash('splash2','quick')">↻ Ver de nuevo</button>
+      </div>
+      <div class="home-ind light"></div>
+    </div></div><div class="caption">Las demás veces<small>solo el logo mientras carga, como cualquier app</small></div></div>
+
+    <!-- Entrar -->
+    <div class="phone-wrap"><div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span class="ic">__STATUS__</span></div>
+      <div class="login">
+        <div class="lock"><svg data-icon="a" width="52" height="52" viewBox="0 0 112 112"></svg><div><b>Portal Nacional</b><span>IEANJESÚS Uruguay</span></div></div>
+        <h2>Hola, qué bueno<br>verte de nuevo</h2>
+        <p>Entrá con tu correo o tu usuario.</p>
+        <div class="fields">
+          <div><label>Correo o usuario</label>secretaria.maldonado</div>
+          <div><label>Contraseña</label>••••••••••</div>
+        </div>
+        <div class="btn">Entrar</div>
+        <div class="btn ghost">Es mi primera vez</div>
+        <div class="foot">Privacidad · Ayuda por WhatsApp</div>
+      </div>
+      <div class="home-ind"></div>
+    </div></div><div class="caption">Entrar</div></div>
+
+    <!-- Inicio del pastor -->
+    <div class="phone-wrap"><div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span class="ic">__STATUS__</span></div>
+      <div class="scroll">
+        <div class="head">
+          <div><small>Congregación Maldonado</small><h2>Hola, Pastor</h2></div>
+          <div class="round"><span data-i="bell"></span><span class="badge"></span></div>
+        </div>
+        <div class="hero">
+          <div class="lbl">En el culto del domingo</div>
+          <div class="num">48<small>personas</small></div>
+          <div class="up">▲ 6 más que el domingo pasado</div>
+          <div class="spark"><i style="height:52%"></i><i style="height:60%"></i><i style="height:48%"></i><i style="height:66%"></i><i style="height:58%"></i><i style="height:72%"></i><i style="height:84%"></i></div>
+        </div>
+        <div class="h3"><b>¿Qué querés hacer?</b></div>
+        <div class="do">
+          <div class="tile main"><div class="chip"><span data-i="check"></span></div><b>Pasar lista</b><span>Culto de hoy</span></div>
+          <div class="tile"><div class="chip"><span data-i="money"></span></div><b>Anotar dinero</b><span>Ofrenda o gasto</span></div>
+          <div class="tile"><div class="chip"><span data-i="addp"></span></div><b>Persona nueva</b><span>Hermano o visita</span></div>
+          <div class="tile"><span class="badge"></span><div class="chip"><span data-i="doc"></span></div><b>Informe del mes</b><span>Falta enviar</span></div>
+        </div>
+        <div class="h3"><b>Esta semana</b><a href="#">Ver todo</a></div>
+        <div class="list">
+          <div class="item"><div class="av"><span data-i="cake"></span></div><div class="t"><b>Cumpleaños de Ana</b><span>Jueves · cumple 34</span></div><span data-i="chev" class="chev"></span></div>
+          <div class="item"><div class="av red"><span data-i="wa"></span></div><div class="t"><b>Tomás falta hace 3 semanas</b><span>Escribile por WhatsApp</span></div><span data-i="chev" class="chev"></span></div>
+        </div>
+      </div>
+      <div class="tabbar">__TABS_LOCAL_home__</div>
+      <div class="home-ind"></div>
+    </div></div><div class="caption">Inicio del pastor<small>lo importante arriba, las acciones a un toque</small></div></div>
+
+    <!-- Pasar lista -->
+    <div class="phone-wrap"><div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span class="ic">__STATUS__</span></div>
+      <div class="scroll" style="padding-bottom:140px">
+        <div class="navbar"><span data-i="back"></span>Inicio<span class="sp"></span><span style="font-weight:600">+ Visita</span></div>
+        <div class="head" style="margin-top:6px"><div><h2>Pasar lista</h2><small>Culto del domingo · 14 de diciembre</small></div></div>
+        <div class="card" style="padding:16px 18px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font:800 30px var(--ui);letter-spacing:-.03em">32 <span style="font-size:15px;color:var(--soft);font-weight:600;letter-spacing:0">de 126 vinieron</span></b><span class="lbl">Tocá el nombre</span></div>
+          <div class="progress"><i></i></div>
+        </div>
+        <div class="search" style="margin-top:14px"><span data-i="search"></span>Buscar nombre</div>
+        <div class="list">
+          <div class="item"><div class="av">AR</div><div class="t"><b>Ana Rodríguez</b><span>Célula Centro</span></div><div class="tick on"><span data-i="check"></span></div></div>
+          <div class="item"><div class="av">AB</div><div class="t"><b>Andrés Benítez</b><span>Jóvenes</span></div><div class="tick on"><span data-i="check"></span></div></div>
+          <div class="item"><div class="av">BM</div><div class="t"><b>Beatriz Méndez</b><span>Damas</span></div><div class="tick"><span data-i="check"></span></div></div>
+          <div class="item"><div class="av">CF</div><div class="t"><b>Carla Fernández</b><span>Célula Norte</span></div><div class="tick on"><span data-i="check"></span></div></div>
+          <div class="item"><div class="av">DS</div><div class="t"><b>Diego Sosa</b><span>Visita</span></div><div class="tick"><span data-i="check"></span></div></div>
+          <div class="item"><div class="av">EL</div><div class="t"><b>Elena López</b><span>Damas</span></div><div class="tick on"><span data-i="check"></span></div></div>
+        </div>
+      </div>
+      <div class="bottom-cta"><div class="btn">Guardar · 32 presentes</div></div>
+      <div class="home-ind"></div>
+    </div></div><div class="caption">Pasar lista<small>un toque por persona y un botón para guardar</small></div></div>
+
+    <!-- Personas -->
+    <div class="phone-wrap"><div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span class="ic">__STATUS__</span></div>
+      <div class="scroll">
+        <div class="head"><div><small>126 hermanos y visitas</small><h2>Personas</h2></div><div class="round navy"><span data-i="add"></span></div></div>
+        <div class="search"><span data-i="search"></span>Buscar por nombre o barrio</div>
+        <div class="segment"><span class="on">Todos</span><span>Iglesia</span><span>Visitas</span><span>Faltan</span></div>
+        <div class="list">
+          <div class="item"><div class="av">AR</div><div class="t"><b>Ana Rodríguez</b><span>Cerro Pelado</span></div><div class="r"><b>92%</b><div class="meter"><i style="width:92%;background:var(--ok)"></i></div></div></div>
+          <div class="item"><div class="av">MS</div><div class="t"><b>Marcos Silva</b><span>Visita · La Milagrosa</span></div><div class="r"><b>75%</b><div class="meter"><i style="width:75%;background:var(--ok)"></i></div></div></div>
+          <div class="item"><div class="av red">TP</div><div class="t"><b>Tomás Pereira</b><span>No viene hace 21 días</span></div><div class="r"><b>40%</b><div class="meter"><i style="width:40%;background:var(--red)"></i></div></div></div>
+          <div class="item"><div class="av">LG</div><div class="t"><b>Lucía González</b><span>Maldonado Nuevo</span></div><div class="r"><b>88%</b><div class="meter"><i style="width:88%;background:var(--ok)"></i></div></div></div>
+          <div class="item"><div class="av warn">JB</div><div class="t"><b>Juan Benítez</b><span>No viene hace 12 días</span></div><div class="r"><b>61%</b><div class="meter"><i style="width:61%;background:var(--warn)"></i></div></div></div>
+          <div class="item"><div class="av">CF</div><div class="t"><b>Carla Fernández</b><span>Barrio Norte</span></div><div class="r"><b>95%</b><div class="meter"><i style="width:95%;background:var(--ok)"></i></div></div></div>
+        </div>
+      </div>
+      <div class="tabbar">__TABS_LOCAL_people__</div>
+      <div class="home-ind"></div>
+    </div></div><div class="caption">Personas</div></div>
+
+    <!-- Panel nacional -->
+    <div class="phone-wrap"><div class="phone"><div class="screen">
+      <div class="island"></div>
+      <div class="status"><span>9:41</span><span class="ic">__STATUS__</span></div>
+      <div class="scroll">
+        <div class="head"><div><small>Administración Nacional</small><h2>Uruguay</h2></div><div class="round"><span data-i="bell"></span></div></div>
+        <div class="hero">
+          <svg class="dots" data-uy-deco width="170" height="180" viewBox="0 0 600 640"></svg>
+          <div class="lbl">Personas por culto · diciembre</div>
+          <div class="num">1.284</div>
+          <div class="up">▲ 8% más que noviembre</div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span>Informes</span><b>9 <small>de 12</small></b></div>
+          <div class="kpi"><span>Bautismos</span><b>37 <small>en 2026</small></b></div>
+        </div>
+        <div class="h3"><b>Iglesias</b><a href="#">Ver las 12</a></div>
+        <div class="list">
+          <div class="item"><div class="av">MA</div><div class="t"><b>Maldonado</b><span>Informe enviado</span></div><span class="st ok">Al día</span></div>
+          <div class="item"><div class="av">RO</div><div class="t"><b>Rocha</b><span>9 días sin anotar</span></div><span class="st warn">Revisar</span></div>
+          <div class="item"><div class="av">PA</div><div class="t"><b>Paysandú</b><span>Falta el informe</span></div><span class="st bad">Atrasada</span></div>
+        </div>
+      </div>
+      <div class="tabbar">__TABS_NAT_home__</div>
+      <div class="home-ind"></div>
+    </div></div><div class="caption">Panel nacional</div></div>
+  </div>
+
+  <div class="row-title">3 · En la computadora · pastor o secretaría</div>
+  <div class="row-sub">El menú de la izquierda muestra todo, siempre abierto. Arriba, las 4 cosas que más se hacen.</div>
+  <div class="window">
+    <div class="chrome"><i></i><i></i><i></i><div class="url"><span data-i="lock"></span>ieanjesusuy.github.io/portal</div></div>
+    <div class="desk">
+      <aside class="side">
+        <div class="brand"><svg data-icon="a" width="40" height="40" viewBox="0 0 112 112"></svg><div><b>Portal Nacional</b><span>Maldonado</span></div></div>
+        __SIDE_LOCAL__
+        <div class="who"><div class="me">JG</div><div><b>Pastor Gómez</b><span>Mi cuenta</span></div></div>
+      </aside>
+      <main class="main">
+        <div class="main-top">
+          <div class="ttl"><small>Jueves 18 de diciembre</small><h2>Hola, Pastor</h2></div>
+          <div class="search"><span data-i="search"></span>Buscar persona, familia o movimiento</div>
+          <div class="round"><span data-i="bell"></span><span class="badge"></span></div>
+        </div>
+        <div class="do4">
+          <div class="tile main"><div class="chip"><span data-i="check"></span></div><div><b>Pasar lista</b><span>Culto de hoy</span></div></div>
+          <div class="tile"><div class="chip"><span data-i="money"></span></div><div><b>Anotar dinero</b><span>Ofrenda o gasto</span></div></div>
+          <div class="tile"><div class="chip"><span data-i="addp"></span></div><div><b>Persona nueva</b><span>Hermano o visita</span></div></div>
+          <div class="tile"><span class="badge"></span><div class="chip"><span data-i="doc"></span></div><div><b>Informe de diciembre</b><span>Falta enviar</span></div></div>
+        </div>
+        <div class="g3">
+          <div class="card"><div class="lbl">Personas en el culto · últimos 12 domingos</div><div class="big">48</div><span class="up">▲ 6 más que el domingo pasado</span>
+            <svg data-area="38,41,40,44,39,45,47,43,46,44,42,48" width="100%" height="150" viewBox="0 0 600 150" preserveAspectRatio="none" style="margin-top:14px;display:block"></svg></div>
+          <div class="card"><div class="lbl">Personas</div><div class="big">126</div><span class="lbl">8 visitas nuevas este mes</span>
+            <div class="split">
+              <div><i style="background:var(--navy)"></i><b>78</b><span>Adultos</span></div>
+              <div><i style="background:#5C86C9"></i><b>31</b><span>Jóvenes</span></div>
+              <div><i style="background:#B9CCEB"></i><b>17</b><span>Niños</span></div>
+            </div></div>
+          <div class="card"><div class="lbl">Dinero de diciembre</div><div class="big">$ 46.500</div><span class="down">▼ 3% que noviembre</span>
+            <div class="list" style="margin-top:10px">
+              <div class="item"><div class="t"><b>Ofrendas</b></div><div class="r"><b>$ 38.200</b></div></div>
+              <div class="item"><div class="t"><b>Gastos</b></div><div class="r"><b>$ 21.900</b></div></div>
+            </div></div>
+        </div>
+        <div class="g2">
+          <div class="card"><div class="h3"><b>Esta semana</b><a href="#">Ver todo</a></div>
+            <div class="list">
+              <div class="item"><div class="av"><span data-i="cake"></span></div><div class="t"><b>Cumpleaños de Ana Rodríguez</b><span>Jueves · cumple 34</span></div><div class="r">Saludar</div></div>
+              <div class="item"><div class="av red"><span data-i="wa"></span></div><div class="t"><b>Tomás Pereira falta hace 3 semanas</b><span>Mandale un mensaje por WhatsApp</span></div><div class="r">Escribir</div></div>
+              <div class="item"><div class="av warn"><span data-i="money"></span></div><div class="t"><b>Falta anotar la luz de diciembre</b><span>Dinero · Servicios</span></div><div class="r">Anotar</div></div>
+            </div></div>
+          <div class="card"><div class="h3"><b>Informe de diciembre</b><span class="st warn">Falta poco</span></div>
+            <div class="steps">
+              <div class="step"><div class="tick on"><span data-i="check"></span></div>Asistencia de los cultos</div>
+              <div class="step"><div class="tick on"><span data-i="check"></span></div>Dinero del mes</div>
+              <div class="step todo"><div class="tick"><span data-i="check"></span></div>Bautismos y personas nuevas</div>
+            </div>
+            <div class="btn" style="margin-top:18px;height:48px">Revisar y enviar</div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="row-title">4 · En la computadora · Administración Nacional</div>
+  <div class="row-sub">Las mismas piezas, con la mirada de todo el país.</div>
+  <div class="window">
+    <div class="chrome"><i></i><i></i><i></i><div class="url"><span data-i="lock"></span>ieanjesusuy.github.io/portal</div></div>
+    <div class="desk">
+      <aside class="side">
+        <div class="brand"><svg data-icon="a" width="40" height="40" viewBox="0 0 112 112"></svg><div><b>Portal Nacional</b><span>Uruguay</span></div></div>
+        __SIDE_NAT__
+        <div class="who"><div class="me">AN</div><div><b>Administración</b><span>Mi cuenta</span></div></div>
+      </aside>
+      <main class="main">
+        <div class="main-top">
+          <div class="ttl"><small>Diciembre 2026</small><h2>¿Cómo están las iglesias?</h2></div>
+          <div class="search"><span data-i="search"></span>Buscar iglesia, persona o informe</div>
+          <div class="round"><span data-i="bell"></span><span class="badge"></span></div>
+        </div>
+        <div class="g3" style="margin-top:0">
+          <div class="card"><div class="lbl">Personas por culto en todo el país</div><div class="big">1.284</div><span class="up">▲ 8% más que noviembre</span>
+            <svg data-area="1010,1040,1035,1090,1080,1130,1150,1120,1170,1190,1230,1284" width="100%" height="150" viewBox="0 0 600 150" preserveAspectRatio="none" style="margin-top:14px;display:block"></svg></div>
+          <div class="card"><div class="lbl">Informes de diciembre</div><div class="big">9 <span style="font-size:18px;color:var(--soft);letter-spacing:0">de 12</span></div><span class="lbl">Faltan Paysandú, Salto y Rivera</span>
+            <svg width="132" height="132" viewBox="0 0 120 120" style="display:block;margin:14px auto 0"><circle cx="60" cy="60" r="48" fill="none" stroke="#EEF0F4" stroke-width="12"/><circle cx="60" cy="60" r="48" fill="none" stroke="#17305C" stroke-width="12" stroke-linecap="round" stroke-dasharray="226 302" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-weight="800" font-size="20" fill="#0B1220">75%</text></svg></div>
+          <div class="card"><div class="lbl">Dinero del país · diciembre</div><div class="big">$ 184.300</div><span class="down">▼ 3% que noviembre</span>
+            <div class="list" style="margin-top:10px">
+              <div class="item"><div class="t"><b>Ofrendas</b></div><div class="r"><b>$ 142.900</b></div></div>
+              <div class="item"><div class="t"><b>Gastos</b></div><div class="r"><b>$ 96.400</b></div></div>
+              <div class="item"><div class="t"><b>Servicios pagos</b></div><div class="r"><b>34 de 36</b></div></div>
+            </div></div>
+        </div>
+        <div class="g2">
+          <div class="card"><div class="h3"><b>Iglesias</b><a href="#">Ver las 12</a></div>
+            <div class="list">
+              <div class="item"><div class="av">MA</div><div class="t"><b>Maldonado</b><span>Pastor Gómez · 126 personas</span></div><div class="r"><b>48</b>por culto</div><span class="st ok" style="width:96px;justify-content:flex-end">Al día</span></div>
+              <div class="item"><div class="av">RO</div><div class="t"><b>Rocha</b><span>Pastora Díaz · 64 personas</span></div><div class="r"><b>27</b>por culto</div><span class="st warn" style="width:96px;justify-content:flex-end">Revisar</span></div>
+              <div class="item"><div class="av">PA</div><div class="t"><b>Paysandú</b><span>Pastor Núñez · 81 personas</span></div><div class="r"><b>33</b>por culto</div><span class="st bad" style="width:96px;justify-content:flex-end">Atrasada</span></div>
+              <div class="item"><div class="av">SA</div><div class="t"><b>Salto</b><span>Pastor Viera · 58 personas</span></div><div class="r"><b>24</b>por culto</div><span class="st bad" style="width:96px;justify-content:flex-end">Atrasada</span></div>
+            </div></div>
+          <div class="card"><div class="h3"><b>Próximo en la agenda</b><a href="#">Agenda</a></div>
+            <div class="list">
+              <div class="item"><div class="av" style="border-radius:12px">20</div><div class="t"><b>Culto de fin de año</b><span>Todas las iglesias · 20:00</span></div></div>
+              <div class="item"><div class="av" style="border-radius:12px">11</div><div class="t"><b>Encuentro nacional de jóvenes</b><span>Comité de Jóvenes · enero</span></div></div>
+              <div class="item"><div class="av" style="border-radius:12px">25</div><div class="t"><b>Cierre de informes de enero</b><span>Todas las iglesias</span></div></div>
+            </div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+const MAP = __MAP__;   // mundo del logo: [columna, fila, esRojo]
+const UY = __UY__;     // Uruguay: [columna, fila], cuadrícula de 10
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e };
+
+/* ---------- Íconos de líneas ---------- */
+const P = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  family: '<circle cx="8" cy="6.5" r="2.8"/><circle cx="16.5" cy="7.5" r="2.3"/><path d="M3 20v-2.5A4.5 4.5 0 0 1 7.5 13h1a4.5 4.5 0 0 1 4.5 4.5V20M13.5 14.2A3.8 3.8 0 0 1 21 15.5V20"/>',
+  list: '<path d="m4 6.5 1.6 1.6L8.5 5M4 12.5l1.6 1.6 2.9-3.1M4 18.5l1.6 1.6 2.9-3.1M12 7h8M12 13h8M12 19h8"/>',
+  money: '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 9.5h.01M18 15.5h.01"/>',
+  doc: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h5"/>',
+  church: '<path d="M12 2v4M10 4h4"/><path d="M5 21V11l7-5 7 5v10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4M3 21h18"/>',
+  team: '<circle cx="12" cy="7" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M7 20a5 5 0 0 1 10 0M1.5 19a3.5 3.5 0 0 1 5-3M22.5 19a3.5 3.5 0 0 0-5-3"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  add: '<path d="M12 5v14M5 12h14"/>',
+  addp: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  cal: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+  wa: '<path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3.2 3.1z"/><path d="M9 9.5c.3 2 2.5 4.3 4.6 4.8l1.2-1.2 2 1"/>',
+  msg: '<path d="M4 5h16v11H9l-5 4z"/>',
+  cake: '<path d="M4 21h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16.5c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5M12 12V8M12 5.5c.8 0 1.2-.6 1.2-1.2S12 2 12 2s-1.2 1.7-1.2 2.3.4 1.2 1.2 1.2"/>',
+  chev: '<path d="m9 5 7 7-7 7"/>',
+  back: '<path d="m15 4-8 8 8 8"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 1.2 14H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 2.6 7a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 7 2.6 1.7 1.7 0 0 0 8 1.1V1a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9-9M16 7l3 3"/>'
+};
+const svgI = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const STATUS = '<svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>'
+  + '<svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 0 0 8 .5 10.4 10.4 0 0 0 .6 3.5l1.2 1.2A8.7 8.7 0 0 1 8 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5L13 5.9a7 7 0 0 0-10 0l1.2 1.2A5.3 5.3 0 0 1 8 5.6zm0 3.3c.6 0 1.1.2 1.5.6L8 11 6.5 9.5c.4-.4.9-.6 1.5-.6z"/></svg>'
+  + '<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".45"/></svg>';
+const tabs = (on, list) => list.map(([k, l]) => `<div class="tab${k === on ? ' on' : ''}"><span data-i="${k}"></span>${l}</div>`).join('');
+const LOCAL = [['home', 'Inicio'], ['people', 'Personas'], ['list', 'Asistencia'], ['money', 'Dinero'], ['doc', 'Informes']];
+const NAT = [['home', 'Inicio'], ['church', 'Iglesias'], ['team', 'Comités'], ['money', 'Dinero'], ['doc', 'Informes']];
+const side = groups => groups.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([k, l, on, n]) =>
+  `<div class="nav${on ? ' on' : ''}"><span data-i="${k}"></span>${l}${n ? `<em>${n}</em>` : ''}</div>`).join('')).join('');
+const SIDE_LOCAL = side([['Mi iglesia', [['home', 'Inicio', 1], ['people', 'Personas'], ['family', 'Familias'], ['list', 'Asistencia'], ['money', 'Dinero'], ['doc', 'Informes', 0, 1]]],
+  ['Comunidad', [['cal', 'Agenda'], ['wa', 'Mensajes'], ['team', 'Comités']]], ['', [['gear', 'Ajustes']]]]);
+const SIDE_NAT = side([['País', [['home', 'Inicio', 1], ['church', 'Iglesias'], ['people', 'Personas'], ['team', 'Comités']]],
+  ['Seguimiento', [['money', 'Dinero'], ['doc', 'Informes', 0, 3], ['cal', 'Agenda'], ['wa', 'Mensajes']]], ['', [['key', 'Cuentas y permisos'], ['gear', 'Ajustes']]]]);
+document.body.innerHTML = document.body.innerHTML
+  .replaceAll('__STATUS__', STATUS)
+  .replace('__TABS_LOCAL_home__', tabs('home', LOCAL)).replace('__TABS_LOCAL_people__', tabs('people', LOCAL))
+  .replace('__TABS_NAT_home__', tabs('home', NAT)).replace('__SIDE_LOCAL__', SIDE_LOCAL).replace('__SIDE_NAT__', SIDE_NAT);
+document.querySelectorAll('[data-i]').forEach(s => s.innerHTML = svgI(P[s.dataset.i] || ''));
+
+/* ---------- Uruguay en baja resolución (para el ícono) ---------- */
+function uyGrid(f) {
+  const count = new Map();
+  UY.forEach(([i, j]) => { const k = Math.floor(i / f) + ',' + Math.floor(j / f); count.set(k, (count.get(k) || 0) + 1) });
+  const cells = [...count].filter(([, n]) => n >= f * f * 0.45).map(([k]) => k.split(',').map(Number));
+  const minX = Math.min(...cells.map(c => c[0])), minY = Math.min(...cells.map(c => c[1]));
+  const out = cells.map(([a, b]) => [a - minX, b - minY]);
+  return { cells: out, cols: Math.max(...out.map(c => c[0])) + 1, rows: Math.max(...out.map(c => c[1])) + 1 };
+}
+const ICON_STYLES = {
+  a: { bg: ['#24467F', '#0D1C38'], phone: '#FFFFFF', map: '#FFFFFF', accent: '#E8453C' },
+  b: { bg: ['#FFFFFF', '#EEF0F4'], phone: '#17305C', map: '#D7261E', accent: '#17305C' },
+  c: { bg: ['#E3352C', '#B51B14'], phone: '#FFFFFF', map: '#FFFFFF', accent: '#FFFFFF' }
+};
+let gid = 0;
+function drawIcon(svg) {
+  const st = ICON_STYLES[svg.dataset.icon], small = svg.dataset.small;
+  const g = uyGrid(small ? 7 : 5);
+  const id = 'g' + (gid++);
+  svg.innerHTML = '';
+  const defs = el('defs', {}); const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 1 });
+  lg.appendChild(el('stop', { offset: 0, 'stop-color': st.bg[0] })); lg.appendChild(el('stop', { offset: 1, 'stop-color': st.bg[1] }));
+  defs.appendChild(lg); svg.appendChild(defs);
+  svg.appendChild(el('rect', { x: 0, y: 0, width: 112, height: 112, rx: 25, fill: `url(#${id})` }));
+  // celular
+  svg.appendChild(el('rect', { x: 27, y: 11, width: 58, height: 90, rx: 13, fill: 'none', stroke: st.phone, 'stroke-width': small ? 5 : 3.6 }));
+  if (!small) svg.appendChild(el('rect', { x: 49, y: 17, width: 14, height: 4, rx: 2, fill: st.phone }));
+  // Uruguay
+  // centrado según los puntitos que se ven de verdad (el último puntito no ocupa la celda entera)
+  const W = small ? 40 : 38, cell = (W / g.cols), dot = cell * .8;
+  const realW = (g.cols - 1) * cell + dot, realH = (g.rows - 1) * cell + dot;
+  const ox = 56 - realW / 2, oy = 57 - realH / 2;
+  g.cells.forEach(([a, b]) => svg.appendChild(el('rect', { x: ox + a * cell, y: oy + b * cell, width: cell * .8, height: cell * .8, rx: cell * .16, fill: st.map })));
+}
+document.querySelectorAll('svg[data-icon]').forEach(drawIcon);
+document.querySelectorAll('[data-uy-deco]').forEach(svg => UY.forEach(([i, j]) => svg.appendChild(el('rect', { x: i * 10 + 1.5, y: j * 10 + 1.5, width: 7, height: 7, fill: '#fff' }))));
+
+/* ---------- Gráfico de área suave ---------- */
+document.querySelectorAll('svg[data-area]').forEach(svg => {
+  const v = svg.dataset.area.split(',').map(Number), max = Math.max(...v), min = Math.min(...v) - (max - Math.min(...v)) * 1.2;
+  const pts = v.map((y, k) => [k * 600 / (v.length - 1), 140 - (y - min) / (max - min) * 120]);
+  let d = `M${pts[0]}`;
+  for (let k = 0; k < pts.length - 1; k++) {
+    const [x0, y0] = pts[k - 1] || pts[k], [x1, y1] = pts[k], [x2, y2] = pts[k + 1], [x3, y3] = pts[k + 2] || pts[k + 1];
+    d += ` C${x1 + (x2 - x0) / 6},${y1 + (y2 - y0) / 6} ${x2 - (x3 - x1) / 6},${y2 - (y3 - y1) / 6} ${x2},${y2}`;
+  }
+  const id = 'a' + (gid++);
+  svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17305C" stop-opacity=".18"/><stop offset="1" stop-color="#17305C" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d} L600,150 L0,150Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="#17305C" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
+  const [lx, ly] = pts[pts.length - 1];
+  svg.insertAdjacentHTML('beforeend', `<circle cx="${lx - 6}" cy="${ly}" r="6" fill="#fff" stroke="#17305C" stroke-width="3" vector-effect="non-scaling-stroke"/>`);
+});
+
+/* ---------- Inicio ---------- */
+const DX = 10, DY = 10.5, S = 7.6;
+const ratio = () => Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+function paintChurch(cv) {
+  // el logo de la iglesia: el mundo de puntitos con Uruguay en rojo (se dibuja una sola vez)
+  const q = ratio(), k = 250 / 680, h = 29 * DY;
+  cv.width = 250 * q; cv.height = h * k * q; cv.style.height = h * k + 'px';
+  const c = cv.getContext('2d'); c.scale(q * k, q * k);
+  MAP.forEach(([i, j, red]) => { c.fillStyle = red ? '#E5372D' : '#F2F1ED'; c.beginPath(); c.roundRect(i * DX, j * DY, S, S, 1.2); c.fill(); });
+  const reds = MAP.filter(m => m[2]);
+  const rx = (reds.reduce((s, m) => s + m[0], 0) / reds.length * DX + S / 2) * k;
+  const ry = (reds.reduce((s, m) => s + m[1], 0) / reds.length * DY + S / 2) * k;
+  Object.assign(cv.nextElementSibling.style, { left: rx - 23 + 'px', top: ry - 23 + 'px' });
+}
+function paintUruguay(cv) {
+  // se dibuja al tamaño exacto de la pantalla para que los puntitos queden nítidos
+  const g = uyGrid(3), w = 70, h = w * g.rows / g.cols, q = 3, cell = w * q / g.cols;   // con aire alrededor dentro del celular
+  cv.width = Math.round(w * q); cv.height = Math.round(h * q);
+  Object.assign(cv.style, { width: w + 'px', height: h + 'px', left: (58 - w / 2) + 'px', top: (90 - h / 2) + 'px' });
+  const c = cv.getContext('2d'); c.fillStyle = '#F4F5F7';
+  g.cells.forEach(([a, b]) => { c.beginPath(); c.roundRect(a * cell, b * cell, cell * .78, cell * .78, cell * .15); c.fill(); });
+}
+document.querySelectorAll('.cv-uy').forEach(paintUruguay);
+function playSplash(id, mode) {
+  const s = document.getElementById(id);
+  s.classList.remove(mode); void s.offsetWidth; s.classList.add(mode);
+}
+playSplash('splash1', 'play');
+playSplash('splash2', 'quick');
+</script>
+</body>
+</html>

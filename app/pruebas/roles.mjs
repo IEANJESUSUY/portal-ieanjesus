@@ -9,7 +9,7 @@ async function enterAs(page, role) {
   await page.locator('.picker-role').getByRole('button', { name: role }).click()
   await page.getByRole('button', { name: /Congregación Maldonado/ }).click()
   await page.getByRole('button', { name: 'Saltar' }).click()
-  await page.getByText('Dios te bendiga').waitFor()
+  await page.getByText(/Dios (te|le) bendiga/).waitFor()
 }
 const bar = page => page.locator('.mobile-bottom-nav').innerText().then(t => t.replace(/\s+/g, ' ').trim())
 
@@ -20,7 +20,7 @@ await run('Tesorería', async ({ browser, check, watch }) => {
   check(await bar(page) === 'Inicio Dinero Informes', 'el menú tiene solo Inicio, Dinero e Informes')
   check(await page.locator('.qm-action').count() === 2, 'el Inicio muestra solo anotar dinero e informe')
   await page.evaluate(() => { location.hash = '#/personas' })
-  await page.getByText('Dios te bendiga').waitFor()
+  await page.getByText(/Dios (te|le) bendiga/).waitFor()
   check(true, 'si entra a Personas, vuelve al Inicio')
   await page.locator('.mobile-bottom-nav').getByRole('link', { name: 'Dinero' }).click()
   await page.locator('.fixed-expenses').waitFor()

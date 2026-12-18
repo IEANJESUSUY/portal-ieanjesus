@@ -231,7 +231,8 @@ export function QuickMode({
       {tutorial}
       <header className="qm-hero">
         <span className="qm-hero-eyebrow">{workspaceName}</span>
-        <h2>Dios te bendiga</h2>
+        {/* Al pastor se lo saluda como pastor; a secretaría y tesorería (junta local), como hermano. */}
+        <h2>{role === 'full' ? 'Dios te bendiga, Pastor' : 'Dios le bendiga, hermano'}</h2>
         <p><span className="qm-capital">{longDate(today())}</span> · ¿Qué vas a hacer hoy?</p>
       </header>
 

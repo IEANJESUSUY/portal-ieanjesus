@@ -24,7 +24,7 @@ await run('Primer uso, sin datos', async ({ browser, check, watch }) => {
   await page.locator('button[title^="Cambiar de espacio"]').first().click()
   await page.getByRole('button', { name: /Congregación Maldonado/ }).click()
   await page.getByRole('button', { name: 'Saltar' }).click()
-  await page.getByText('Dios te bendiga').waitFor()
+  await page.getByText(/Dios (te|le) bendiga/).waitFor()
   check(true, 'se entra al espacio de la congregación con su Inicio')
   await page.locator('.mobile-bottom-nav').getByRole('link', { name: 'Personas' }).click()
   await page.locator('.people-tools').waitFor()

@@ -21,7 +21,7 @@ export async function openDemo(page, space) {
   await page.getByRole('button', { name: space }).click()
   if (/Congregación/.test(String(space))) {
     await page.getByRole('button', { name: 'Saltar' }).click()
-    await page.getByText('Dios te bendiga').waitFor()
+    await page.getByText(/Dios (te|le) bendiga/).waitFor()
   }
 }
 

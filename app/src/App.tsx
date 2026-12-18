@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Splash, splashMode } from './components/Splash'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Header } from './components/Header'
 import { HelpChat } from './components/HelpChat'
@@ -24,44 +25,11 @@ export type DemoUser = {
   spaces: Workspace[]
 }
 
-function WelcomeSplash({ onSkip }: { onSkip: () => void }) {
-  return (
-    <div className="welcome-splash" role="status" aria-label="Cargando Portal Nacional">
-      <div className="welcome-splash-card">
-        <div className="welcome-splash-orbit" aria-hidden="true">
-          <span className="welcome-splash-orbit-ring ring-one" />
-          <span className="welcome-splash-orbit-ring ring-two" />
-          <div className="welcome-splash-logo">
-            <img src="./logo-portal-nacional.png" alt="" />
-          </div>
-        </div>
-        <span className="welcome-splash-eyebrow">IEANJESÚS Uruguay · Gestión Eclesiástica y Ministerial</span>
-        <strong>Portal Nacional</strong>
-        <p className="welcome-splash-subtitle">
-          Coordinación nacional, comités ministeriales y administración congregacional unificada
-        </p>
-        <div className="welcome-splash-loading" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <small>Preparando tu espacio</small>
-        </div>
-        <button
-          type="button"
-          className="welcome-splash-skip"
-          onClick={onSkip}
-          aria-label="Omitir presentación"
-        >
-          Omitir
-        </button>
-      </div>
-    </div>
-  )
-}
-
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [introVisible, setIntroVisible] = useState(true)
+  const [introMode] = useState(splashMode)
+  const hideIntro = useCallback(() => setIntroVisible(false), [])
   const location = useLocation()
   const navigate = useNavigate()
   useEffect(() => { setMenuOpen(false) }, [location.pathname])
@@ -86,11 +54,6 @@ export default function App() {
   })
 
   const [showWorkspacePicker, setShowWorkspacePicker] = useState(false)
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setIntroVisible(false), 1650)
-    return () => window.clearTimeout(timer)
-  }, [])
 
   const handleSelectUser = (user: DemoUser | null) => {
     navigate('/')
@@ -129,7 +92,7 @@ export default function App() {
 
   setActiveRole(roleOf(currentWorkspace))
 
-  if (introVisible) return <WelcomeSplash onSkip={() => setIntroVisible(false)} />
+  if (introVisible) return <Splash mode={introMode} onDone={hideIntro} />
 
   // Si no hay usuario autenticado, renderizar la pantalla de bienvenida y acceso limpia
   if (!currentUser) {

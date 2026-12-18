@@ -28,7 +28,7 @@ const head = [
   // No aparece en Google ni en otros buscadores: solo entra quien tiene el enlace.
   '<meta name="robots" content="noindex, nofollow, noarchive">',
   '<link rel="manifest" href="manifest.webmanifest">',
-  '<meta name="theme-color" content="#243b70">',
+  '<meta name="theme-color" content="#F2F3F6">',
   '<meta name="description" content="Portal Nacional de IEANJESÚS Uruguay: personas, cultos, dinero, informes y comités.">',
   '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
   '<link rel="apple-touch-icon" href="icon-192.png">',

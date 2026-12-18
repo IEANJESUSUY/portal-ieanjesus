@@ -1,7 +1,7 @@
 // Permite abrir el Portal instalado aunque no haya señal: guarda la última versión de la página.
 // Los datos de la base central no se guardan acá (siempre se piden en vivo).
-const CACHE = 'portal-nacional-v2'
-const SHELL = ['./', './index.html', './manifest.webmanifest', './logo-portal-nacional.png', './icon-192.png', './icon-512.png', './favicon.svg']
+const CACHE = 'portal-nacional-v3'
+const SHELL = ['./', './index.html', './manifest.webmanifest', './logo-portal-nacional.png', './logo-iglesia.png', './icon-192.png', './icon-512.png', './favicon.svg']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()))

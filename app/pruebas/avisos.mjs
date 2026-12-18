@@ -63,7 +63,7 @@ await run('Avisos y notificaciones', async ({ browser, check, watch }) => {
   await page.locator('.mobile-bottom-nav').getByRole('link', { name: 'Dinero' }).click()
   await page.waitForTimeout(300)
   await page.evaluate(() => { location.hash = '#/' })
-  await page.getByText('Dios te bendiga').waitFor()
+  await page.getByText(/Dios (te|le) bendiga/).waitFor()
   // Un cambio en los datos vuelve a calcular los avisos y avisa los nuevos
   await page.getByRole('button', { name: /Anotar persona nueva/ }).click()
   await page.getByLabel('Nombre', { exact: true }).fill('Prueba')
