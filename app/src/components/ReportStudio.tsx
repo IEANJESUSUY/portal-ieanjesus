@@ -422,11 +422,7 @@ export function ReportHub({
         <section className="report-preparation" aria-label="Recepción nacional de informes">
           <div className="report-preparation-controls">
             <div>
-              <span className="eyebrow">Supervisión Nacional · Recepción y Cumplimiento</span>
-              <h3>Informes recibidos por congregación ({monthlyPeriod.key})</h3>
-              <p style={{ margin: '4px 0 0', fontSize: '.85rem', color: '#5b6f82' }}>
-                Revisa y confirma los informes mensuales y cuatrimestrales enviados por cada congregación.
-              </p>
+              <h3>Informes recibidos</h3>
             </div>
             <label>
               Período de consulta

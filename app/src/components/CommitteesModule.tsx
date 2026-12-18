@@ -145,10 +145,8 @@ export function NationalAdminCommitteesView({
       <div className="page-title-row">
         <div>
           <span className="eyebrow">Coordinación Ministerial Nacional</span>
-          <h2>Comités Nacionales y Tareas</h2>
-          <p>
-            Gestión de comités nacionales, asignación de tareas a congregaciones y seguimiento de devoluciones.
-          </p>
+          <h2>Comités Nacionales</h2>
+          <p>Los comités, lo que piden a las congregaciones y sus respuestas.</p>
         </div>
         <div className="committee-page-actions">
           <button
@@ -567,10 +565,7 @@ export function LocalChurchCommitteesView({
         <div>
           <span className="eyebrow">Ministerios de {workspaceName}</span>
           <h2>Comités Locales</h2>
-          <p>
-            Estructura ministerial local vinculada a los Comités Nacionales. Las células se gestionan por separado en{' '}
-            <Link to="/celulas">Células y grupos de amistad</Link>.
-          </p>
+          <p>Los equipos de trabajo de la congregación, unidos a cada Comité Nacional.</p>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Link to="/celulas" className="secondary-action" style={{ textDecoration: 'none' }}>

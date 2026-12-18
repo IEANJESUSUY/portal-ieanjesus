@@ -49,7 +49,7 @@ export function LocalRequests({ state, assignments, onAnswer }: { state: State; 
         <div>
           <span className="eyebrow">Comités nacionales</span>
           <h2>Pedidos de los comités</h2>
-          <p>Lo que te piden y para cuándo. Si ya anotaste la actividad, la respuesta viene completa.</p>
+          <p>Lo que te piden y para cuándo.</p>
         </div>
       </header>
       {open.length > 0 ? (

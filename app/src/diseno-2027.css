@@ -166,7 +166,7 @@ body .crm-table td > button:not(.primary-action):not(.secondary-action) {
 }
 
 /* Campos sueltos dentro del Portal (fuera del informe oficial, que mantiene su formato) */
-body .workspace :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select, textarea):not(.ofi-input):not(.action-finder-input input) {
+body .workspace :where(input:not([type=checkbox], [type=radio], [type=color], [type=range], [type=file]), select, textarea):where(:not(.ofi-input, .action-finder-input *, .calendar-event-search *)) {
   border-color: transparent !important; background-color: #fff; border-radius: 14px !important;
   box-shadow: 0 0 0 1px rgba(16, 24, 40, .08) !important;
 }
@@ -278,6 +278,316 @@ body .help-chat-header { background: var(--pn-hero) !important; border: 0 !impor
   body .topbar .action-finder { grid-area: find; width: 100%; }
   body .mobile-menu { width: 40px !important; min-width: 40px !important; height: 40px !important; }
 }
+
+/* =========================================================================
+   Pulido: todas las secciones con el mismo encabezado y los mismos detalles
+   ========================================================================= */
+
+/* ---------- Un solo encabezado para todas las secciones (el de Células) ---------- */
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex !important; align-items: center !important; justify-content: space-between; flex-wrap: wrap; gap: 18px 28px !important;
+  margin: 0 0 20px !important; padding: 28px 32px !important; min-height: 0 !important;
+  border: 0 !important; border-radius: 26px !important; box-shadow: none !important;
+  background: var(--pn-hero) !important; color: #fff !important;
+}
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head)::before,
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head)::after { display: none !important; }
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) > :first-child { flex: 1 1 340px; min-width: 0; }
+/* Sin etiquetas chiquitas arriba del título: el título ya dice dónde estás */
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) :is(.eyebrow, .committee-kicker),
+body .committee-hero-action > span { display: none !important; }
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) h2 {
+  margin: 0 !important; color: #fff !important; font-size: clamp(26px, 2.6vw, 34px) !important; font-weight: 800 !important;
+  line-height: 1.1 !important; letter-spacing: -0.03em !important;
+}
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) p {
+  margin: 8px 0 0 !important; max-width: 60ch; color: rgba(255, 255, 255, .74) !important;
+  font-size: 15px !important; line-height: 1.5 !important; font-weight: 500;
+}
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) :is(label, small) { color: rgba(255, 255, 255, .74) !important; }
+/* Botones dentro del encabezado: el principal blanco, los demás de vidrio */
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .cells-hero, .committee-hero, .nd-head) :is(.primary-action) {
+  background: #fff !important; color: var(--pn-navy) !important; border: 0 !important; box-shadow: none !important;
+}
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .cells-hero, .committee-hero, .nd-head) :is(.secondary-action, .calendar-view-tabs button) {
+  background: rgba(255, 255, 255, .12) !important; color: #fff !important; border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+    .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+    .cells-hero, .committee-hero, .nd-head) .secondary-action:hover { background: rgba(255, 255, 255, .2) !important; }
+}
+body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+  .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+  .cells-hero, .committee-hero, .nd-head) :is(.secondary-action, .primary-action) {
+  min-height: 42px; padding: 0 16px !important; border-radius: 13px !important; font-size: 14px !important; font-weight: 700 !important;
+}
+body .page-enter > .page-title-row > div:last-child:not(:first-child),
+body .cells-hero-actions, body .report-header-actions, body .committee-page-actions, body .nd-head-actions {
+  display: flex !important; flex-wrap: wrap; gap: 8px !important; align-items: center; flex: 0 1 auto !important; justify-content: flex-end;
+}
+body .cells-hero-actions { flex-direction: row !important; }
+/* Mes y agenda / Lista de eventos: un selector de dos partes sobre el azul */
+body .page-title-row .calendar-view-tabs {
+  display: inline-flex !important; gap: 2px !important; padding: 3px !important; border: 0 !important; border-radius: 14px !important;
+  background: rgba(255, 255, 255, .1) !important;
+}
+body .page-title-row .calendar-view-tabs button { box-shadow: none !important; background: transparent !important; border-radius: 11px !important; min-height: 36px; }
+body .page-title-row .calendar-view-tabs button.active { background: #fff !important; color: var(--pn-navy) !important; }
+/* Datos chiquitos del comité (actividades, congregaciones, líderes) */
+body .committee-hero-meta { margin-top: 14px !important; gap: 6px !important; }
+body .committee-hero-meta span {
+  border: 0 !important; border-radius: 999px !important; background: rgba(255, 255, 255, .12) !important;
+  color: rgba(255, 255, 255, .9) !important; font-size: 12.5px !important; font-weight: 600 !important; padding: 5px 11px !important;
+}
+body .committee-hero-action { display: flex !important; align-items: center; }
+body .nd-head-period { color: #fff; }
+
+/* ---------- Títulos de cada bloque: sin la etiqueta de arriba, menos letra ---------- */
+body :is(.section-heading, .report-summary-heading, .analytics-heading, .report-preparation-controls) .eyebrow,
+body .cell-chart-heading span { display: none !important; }
+body :is(.section-heading, .analytics-heading) h3, body .cell-chart-heading h3, body .report-preparation-controls h3 {
+  margin: 0 !important; color: var(--pn-ink) !important; font-size: 18px !important; font-weight: 800 !important; letter-spacing: -0.02em !important;
+}
+body :is(.section-heading, .analytics-heading) p { color: var(--pn-soft) !important; font-size: 14px !important; margin-top: 4px !important; }
+body .cell-chart-heading { border-bottom: 0 !important; padding-bottom: 0 !important; }
+body .cell-chart-heading svg { color: #C3C8D1 !important; }
+
+/* ---------- Bloques con bordes, punteados o celestes que quedaban de antes ---------- */
+body :is(.cell-chart-card, .hierarchy-explainer-strip, .service-schedule-panel, .calendar-filter-strip, .calendar-grid-panel,
+  .calendar-agenda-panel, .fixed-expenses, .year-download, .report-choice, .directory-empty-prompt, .friendly-empty,
+  .mini-calendar-box, .mini-upcoming-list, .report-preparation, .local-empty) {
+  border: 0 !important; border-radius: 22px !important; background: #fff !important; background-image: none !important;
+  box-shadow: var(--pn-shadow) !important;
+}
+body .report-choice { border-top: 0 !important; }
+body .report-choice::before, body .report-choice::after { display: none !important; }
+body .report-preparation { padding: 22px !important; }
+body .report-preparation .year-download, body .panel .friendly-empty, body .calendar-preview-layout :is(.mini-calendar-box, .mini-upcoming-list) {
+  box-shadow: none !important; background: #F7F8FA !important;
+}
+body :is(.document-symbol, .schedule-chip, .national-activity-card, .calendar-agenda-card, .fixed-expense, .mini-upcoming-item, .calendar-day-cell, .mini-calendar-day) {
+  border: 0 !important; box-shadow: none !important;
+}
+body .document-symbol { background: var(--pn-tint) !important; color: var(--pn-navy) !important; border-radius: 14px !important; }
+body .schedule-chip { background: var(--pn-tint) !important; border-radius: 18px !important; }
+body .schedule-chip strong { color: var(--pn-navy) !important; }
+body :is(.national-activity-card, .calendar-agenda-card, .mini-upcoming-item) { background: #F7F8FA !important; border-radius: 18px !important; }
+body .fixed-expense { background: #F7F8FA !important; border-radius: 16px !important; }
+body .fixed-expense.done { background: #E7F7EE !important; }
+body .activity-type, body .activity-card-date span { text-transform: none !important; letter-spacing: 0 !important; color: var(--pn-soft) !important; font-weight: 600 !important; }
+body .progress-track i { background: var(--pn-navy) !important; background-image: none !important; }
+
+/* Calendario */
+body .calendar-day-cell, body .mini-calendar-day { background: #F7F8FA !important; border-radius: 12px !important; }
+body .calendar-day-cell.outside, body .mini-calendar-day.outside { opacity: .45; }
+body .calendar-day-cell.is-today, body .mini-calendar-day.today { box-shadow: inset 0 0 0 2px var(--pn-navy) !important; background: #fff !important; }
+body .calendar-day-cell.has-events { background: #fff !important; box-shadow: 0 0 0 1px var(--pn-line) !important; }
+body .calendar-event-search { border: 0 !important; border-radius: 14px !important; background: var(--pn-field) !important; box-shadow: none !important; }
+body .calendar-event-search input { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+body .mini-calendar-nav button { border: 0 !important; background: #F2F3F6 !important; border-radius: 10px !important; }
+body .page-action-button {
+  border: 0 !important; background: var(--pn-navy) !important; background-image: none !important; box-shadow: none !important;
+  border-radius: 14px !important; color: #fff !important;
+}
+
+/* Asistencia */
+body .attendance-matrix-scroll { border: 0 !important; border-radius: 16px !important; box-shadow: 0 0 0 1px var(--pn-line) !important; }
+body .matrix-cell-btn { border: 1.5px solid #DADFE7 !important; border-radius: 9px !important; background: #fff !important; }
+body .matrix-cell-btn.present { border-color: var(--pn-ok) !important; background: var(--pn-ok) !important; }
+body .workspace table th { background: #F7F8FA !important; color: var(--pn-soft) !important; }
+
+/* Informes */
+body .report-analysis > summary {
+  border: 0 !important; border-radius: 18px !important; background: #fff !important; box-shadow: var(--pn-shadow) !important;
+  color: var(--pn-navy) !important; font-weight: 700 !important;
+}
+body .statement-value { border: 0 !important; border-radius: 0 !important; }
+body .report-view-switcher {
+  border: 0 !important; background: #E6E8EE !important; border-radius: 14px !important; padding: 3px !important; box-shadow: none !important;
+}
+body .report-view-switcher button { border: 0 !important; border-radius: 11px !important; background: transparent !important; box-shadow: none !important; color: var(--pn-ink) !important; }
+body .report-view-switcher button.active { background: #fff !important; box-shadow: 0 2px 6px rgba(16, 24, 40, .12) !important; }
+body .crm-controls button:not(.primary-action) { border: 0 !important; background: #fff !important; color: var(--pn-navy) !important; box-shadow: 0 0 0 1px rgba(16, 24, 40, .08) !important; border-radius: 14px !important; }
+
+/* Pestañas del comité: el mismo selector que el resto */
+body .committee-nav {
+  border: 0 !important; background: #E6E8EE !important; background-image: none !important; border-radius: 14px !important;
+  padding: 3px !important; box-shadow: none !important; gap: 2px !important;
+}
+body .committee-nav button { border: 0 !important; border-radius: 11px !important; background: transparent !important; color: var(--pn-ink) !important; box-shadow: none !important; font-weight: 600 !important; }
+body .committee-nav button.active { background: #fff !important; box-shadow: 0 2px 6px rgba(16, 24, 40, .12) !important; }
+body .scope-toggle-pills { border: 0 !important; background: #E6E8EE !important; border-radius: 12px !important; padding: 3px !important; }
+body .scope-toggle-pills button { border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important; }
+body .scope-toggle-pills button.active { background: #fff !important; box-shadow: 0 2px 6px rgba(16, 24, 40, .12) !important; }
+
+/* Etiquetas de estado: todas iguales, sin borde */
+body :is(.status-badge, .direction-badge, .person-chip-badge) {
+  border: 0 !important; border-radius: 999px !important; padding: 3px 10px !important; font-size: 12px !important; font-weight: 700 !important;
+  background: var(--pn-tint) !important; color: var(--pn-navy) !important; box-shadow: none !important;
+}
+body :is(.status-badge.aprobada, .status-badge.terminada, .status-badge.confirmado, .direction-badge.ingreso) { background: #E7F7EE !important; color: #11663A !important; }
+body :is(.status-badge.pendiente, .status-badge.borrador) { background: #FFF4DC !important; color: #8A5A00 !important; }
+body :is(.status-badge.observada, .status-badge.vencida, .direction-badge.egreso) { background: #FDECEC !important; color: #9B2C1F !important; }
+
+/* Enlaces de texto: azul, sin subrayado */
+body .workspace :is(.qm-link, .link-inline, .text-button) { text-decoration: none !important; border: 0 !important; box-shadow: none !important; }
+body .workspace .text-button { background: var(--pn-tint) !important; border-radius: 12px !important; }
+
+/* Ver más y desplegables */
+body .directory-show-more {
+  border: 0 !important; background: #fff !important; box-shadow: var(--pn-shadow) !important; border-radius: 16px !important; color: var(--pn-navy) !important;
+}
+body .workspace details > summary { cursor: pointer; }
+body .view-mode-strip { border: 0 !important; border-radius: 14px !important; background: #FFF6E5 !important; color: #7A5A1F !important; }
+
+/* Filtros de personas (Todos, De la iglesia…): un poco más chicos */
+body .people-show button { min-height: 38px !important; padding: 0 14px !important; font-size: 14px !important; border: 0 !important; }
+body .people-show button:not(.active) { background: #fff !important; color: var(--pn-ink) !important; box-shadow: 0 0 0 1px rgba(16, 24, 40, .07) !important; }
+body .people-show button.active { background: var(--pn-navy) !important; color: #fff !important; }
+
+/* ---------- Menú lateral: el usuario abajo, prolijo y sin cortarse ---------- */
+@media (min-width: 901px) {
+  body .sidebar { display: flex !important; flex-direction: column; padding-bottom: 14px !important; }
+  body .sidebar-bottom { margin-top: auto; padding-top: 10px !important; border-top: 1px solid var(--pn-line) !important; }
+}
+body .user-chip { background: transparent !important; padding: 8px 4px 0 !important; gap: 10px !important; box-shadow: none !important; }
+body .user-chip .avatar { width: 36px !important; height: 36px !important; flex: 0 0 36px; font-size: 12px !important; }
+body .user-chip-info strong { font-size: 13.5px !important; color: var(--pn-ink) !important; }
+body .user-chip-info span { font-size: 12px !important; color: var(--pn-soft) !important; }
+body .user-chip-btn { width: 32px !important; height: 32px !important; border-radius: 10px !important; background: var(--pn-bg) !important; box-shadow: none !important; color: var(--pn-soft) !important; }
+
+/* ---------- Pantalla para entrar ---------- */
+body .login-card { padding: 36px 32px 28px !important; max-width: 440px !important; }
+body .login-header { text-align: center; }
+body .login-brand-mark { width: 76px !important; height: 76px !important; margin: 0 auto 16px !important; border-radius: 20px !important; }
+body .login-brand-mark img { width: 100%; height: 100%; }
+body .login-header h1 { margin: 0 !important; font-family: var(--pn-brand) !important; font-weight: 800 !important; font-size: 30px !important; letter-spacing: -0.02em !important; color: var(--pn-ink) !important; }
+body .login-header p {
+  margin: 8px 0 0 !important; font-family: var(--pn-brand) !important; font-size: 11px !important; font-weight: 600 !important;
+  letter-spacing: .26em !important; text-transform: uppercase; color: var(--pn-faint) !important;
+}
+body .cloud-login { gap: 14px !important; margin-top: 26px !important; }
+body .cloud-login label > span { font-size: 14px !important; font-weight: 700 !important; color: var(--pn-ink) !important; }
+body .cloud-login .official-setup-action, body .login-card .official-setup-action { min-height: 52px !important; border-radius: 16px !important; font-size: 16px !important; }
+body .cloud-login-switch {
+  border: 0 !important; background: none !important; color: var(--pn-navy) !important; font-weight: 700 !important; font-size: 15px !important;
+  text-decoration: none !important; padding: 6px !important; box-shadow: none !important;
+}
+body .cloud-login-help { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 0 !important; font-size: 13.5px !important; color: var(--pn-faint) !important; }
+body .cloud-login-help a { color: var(--pn-soft) !important; font-weight: 600 !important; text-decoration: none !important; }
+@media (hover: hover) and (pointer: fine) { body .cloud-login-help a:hover { text-decoration: underline !important; } }
+body .official-setup-notice { border: 0 !important; border-radius: 16px !important; background: var(--pn-bg) !important; color: var(--pn-ink) !important; margin-top: 24px !important; }
+body .official-setup-notice strong { color: var(--pn-ink) !important; }
+body .official-setup-notice span { color: var(--pn-soft) !important; }
+body .demo-entry-card {
+  margin-top: 22px !important; border: 0 !important; border-radius: 18px !important; background: var(--pn-bg) !important; box-shadow: none !important;
+  padding: 16px 18px !important; align-items: center !important;
+}
+body .demo-entry-card strong { color: var(--pn-ink) !important; font-size: 15px !important; }
+body .demo-entry-card span { color: var(--pn-soft) !important; font-size: 13.5px !important; }
+
+/* ---------- Tarjetas dentro de tarjetas: planas y grises, sin sombra doble ---------- */
+body :is(.workspace-section, .report-preparation, .cells-submissions, .panel) :is(.cells-table-wrap, .attendance-matrix-scroll, .crm-table-wrap) {
+  box-shadow: 0 0 0 1px var(--pn-line) !important; border-radius: 16px !important; overflow: hidden;
+}
+body :is(.workspace-section, .report-preparation, .panel) :is(.report-choice, .report-history, .congregation-summary-card, .national-kpi-card, .workspace-section) {
+  box-shadow: none !important; background: #F7F8FA !important; border: 0 !important;
+}
+body :is(.workspace-section, .report-preparation) .congregation-summary-card.selected { box-shadow: inset 0 0 0 2px var(--pn-navy) !important; background: #fff !important; }
+@media (hover: hover) and (pointer: fine) {
+  body .workspace-section .button-card:hover { background: #EEF1F5 !important; }
+}
+body .national-committee-card { display: flex !important; flex-direction: column; align-items: stretch !important; }
+body .national-committee-card > * { width: 100%; }
+body .congregation-card-head { display: flex !important; justify-content: space-between; align-items: flex-start; gap: 10px; }
+body .congregation-card-footer { border-top-color: var(--pn-line) !important; }
+body .committee-card-open { color: var(--pn-navy) !important; }
+
+/* Etiquetas chiquitas encima de un título: el título alcanza */
+body .workspace .eyebrow:has(+ h2), body .workspace .eyebrow:has(+ h3) { display: none !important; }
+body .calendar-grid-header h3, body .calendar-agenda-header h3 { color: var(--pn-ink) !important; font-size: 18px !important; font-weight: 800 !important; }
+body .workspace :is(.congregation-card-head h4, .congregation-summary-card h4) { color: var(--pn-ink) !important; font-weight: 800 !important; letter-spacing: -0.01em; }
+
+/* Enlaces sueltos: todos del mismo tamaño */
+body .workspace .link-inline { font-size: 14px !important; font-weight: 700 !important; color: var(--pn-navy) !important; }
+/* Barra de filtros de los informes: blanca como las demás */
+body .report-filter-bar, body .crm-controls.report-filter-bar {
+  border: 0 !important; background: #fff !important; background-image: none !important; box-shadow: var(--pn-shadow) !important; border-radius: 22px !important;
+}
+body .cells-page > header + * { margin-top: 0 !important; }
+body .calendar-module > .page-action-button { margin-top: 0 !important; }
+body .report-preparation-controls { align-items: end !important; }
+
+/* ---------- Celular: encabezados más compactos ---------- */
+@media (max-width: 700px) {
+  body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+    .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+    .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) {
+    padding: 22px 20px !important; border-radius: 22px !important; gap: 16px !important; margin-bottom: 16px !important;
+  }
+  body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+    .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+    .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) > :first-child { flex-basis: 100%; }
+  body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+    .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+    .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) h2 { font-size: 25px !important; }
+  body :is(.page-enter > .page-title-row, .page-enter > .report-center-header, .calendar-module > .page-title-row,
+    .committees-national-module > .page-title-row, .local-committees-module > .page-title-row,
+    .local-requests > .workspace-title, .cells-hero, .committee-hero, .nd-head) p { font-size: 14px !important; }
+  body .page-enter > .page-title-row > div:last-child:not(:first-child),
+  body :is(.cells-hero-actions, .report-header-actions, .committee-page-actions, .nd-head-actions, .committee-hero-action) {
+    width: 100%; justify-content: stretch !important;
+  }
+  body .page-enter > .page-title-row > div:last-child:not(:first-child) > *,
+  body :is(.cells-hero-actions, .report-header-actions, .committee-page-actions, .committee-hero-action) > * { flex: 1 1 auto; justify-content: center; }
+  body .login-card { padding: 30px 22px 24px !important; }
+
+  /* Botones del encabezado: de a dos por fila, el principal ocupa todo el ancho */
+  body .page-enter > .page-title-row > div:last-child:not(:first-child) {
+    display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important;
+  }
+  body .page-enter > .page-title-row > div:last-child:not(:first-child) > * {
+    min-width: 0; white-space: normal !important; text-align: center; line-height: 1.2 !important; padding: 8px 10px !important; font-size: 13.5px !important;
+  }
+  body .page-enter > .page-title-row > div:last-child:not(:first-child) > .primary-action,
+  body .page-enter > .page-title-row > div:last-child:not(:first-child) > :only-child { grid-column: 1 / -1; }
+
+  /* Números: de a dos por fila en vez de uno debajo del otro */
+  body :is(.national-kpi-strip, .committee-overview, .nd-kpis, .finance-ledger-summary, .cells-kpis) {
+    display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important;
+  }
+  body :is(.national-kpi-strip, .committee-overview, .nd-kpis, .finance-ledger-summary, .cells-kpis) > * { min-width: 0; min-height: 0 !important; padding: 14px !important; }
+  body .committee-overview .overview-card { display: grid !important; grid-template-columns: 1fr !important; gap: 8px !important; align-content: start; }
+  body .committee-overview .overview-icon { width: 34px !important; height: 34px !important; }
+
+  /* Títulos de bloque con su enlace: el enlace va debajo, sin apretarse */
+  body .section-heading { flex-wrap: wrap !important; gap: 8px 12px !important; }
+  body .section-heading > :first-child { flex: 1 1 100%; min-width: 0; }
+}
+body :is(.status-badge, .count-pill, .direction-badge, .person-chip-badge) { white-space: nowrap; }
 
 /* ---------- Pantalla de entrada animada ---------- */
 .splash {

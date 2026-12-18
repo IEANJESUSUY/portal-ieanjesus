@@ -96,10 +96,10 @@ export function CloudLogin({ onSelectUser }: { onSelectUser?: (user: any) => voi
         {creating ? 'Ya tengo usuario: entrar' : 'Es mi primera vez: crear mi usuario'}
       </button>
       <p className="cloud-login-help">
-        ¿No tenés usuario o te olvidaste la contraseña?{' '}
-        <a href={whatsappLink(SUPPORT_PHONE, 'Hola, necesito ayuda para entrar al Portal Nacional.')} target="_blank" rel="noreferrer">Escribí por WhatsApp</a>.
+        <a href={whatsappLink(SUPPORT_PHONE, 'Hola, necesito ayuda para entrar al Portal Nacional.')} target="_blank" rel="noreferrer">¿No podés entrar? Escribinos</a>
+        <span aria-hidden="true">·</span>
+        <a href="privacidad.html" target="_blank" rel="noreferrer">Privacidad</a>
       </p>
-      <p className="cloud-login-help"><a href="privacidad.html" target="_blank" rel="noreferrer">Privacidad y cómo borrar tu cuenta</a></p>
     </form>
   )
 }

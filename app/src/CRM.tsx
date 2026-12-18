@@ -1859,7 +1859,11 @@ function Directory({
       <div className="page-title-row">
         <div>
           <h2>{schema.title}</h2>
-          <p>{rows.length} registros encontrados</p>
+          <p>
+            {collection === 'transactions'
+              ? `${rows.length} movimientos · en pesos uruguayos · los totales no incluyen los diezmos`
+              : `${rows.length} registros encontrados`}
+          </p>
         </div>
         <div className={`directory-actions${readOnly && !createOnly ? ' read-only-actions' : ''}`} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           {collection === 'people' && !committeeKey && (
@@ -1941,9 +1945,6 @@ function Directory({
         <Link className="page-action-button" to="/cultos">
           Pasar lista en un culto o evento <span>→</span>
         </Link>
-      )}
-      {collection === 'transactions' && (
-        <p>Registra ingresos y egresos rápidamente. Los importes están expresados en pesos uruguayos (UYU). Los totales no incluyen los diezmos, que se mantienen reservados.</p>
       )}
       {collection === 'transactions' && (
         <div className="finance-kpis finance-ledger-summary" aria-label="Resumen financiero">
@@ -2893,8 +2894,8 @@ function Attendance({
           <h2>Cultos y asistencia</h2>
           <p>
             {scope
-              ? 'Pasa lista en el encuentro actual con tarjetas amplias o consulta la planilla histórica automática por fecha.'
-              : 'Registra asistencia en eventos nacionales extraordinarios (convenciones, campamentos) y supervisa el resumen por congregación.'}
+              ? 'Pasá lista y mirá quién vino a cada culto.'
+              : 'Asistencia de eventos nacionales y resumen por congregación.'}
           </p>
         </div>
         <div>
@@ -3269,7 +3270,7 @@ function Attendance({
 
 // --- Células y grupos de amistad (Agrupadas por congregación en Administración Nacional — Lote 1) ---
 
-const CELL_COLORS = ['#0b63ce', '#2b9b35', '#ff8a00', '#159ed6', '#6f2aa8', '#df0712', '#f7b625', '#082d67']
+const CELL_COLORS = ['#17305C', '#4F7CC4', '#12A150', '#E09B1A', '#8FA9D6', '#D7261E', '#6B7A99', '#0D1C38']
 
 function CellDonutCard({
   title,
@@ -3446,9 +3447,9 @@ function CellGroupsDashboard({
     popup.setTimeout(() => popup.print(), 350)
   }
   const categoryItems = [
-    { label: 'Adultos', value: groupRows.reduce((sum, row) => sum + row.adults, 0), color: '#0b63ce' },
-    { label: 'Visitas', value: groupRows.reduce((sum, row) => sum + row.visitors, 0), color: '#2b9b35' },
-    { label: 'Niños', value: groupRows.reduce((sum, row) => sum + row.children, 0), color: '#ff7900' }
+    { label: 'Adultos', value: groupRows.reduce((sum, row) => sum + row.adults, 0), color: '#17305C' },
+    { label: 'Visitas', value: groupRows.reduce((sum, row) => sum + row.visitors, 0), color: '#12A150' },
+    { label: 'Niños', value: groupRows.reduce((sum, row) => sum + row.children, 0), color: '#E09B1A' }
   ]
 
   async function createCell(event: FormEvent) {
@@ -3605,7 +3606,7 @@ function CellGroupsDashboard({
         <div>
           <span className="eyebrow">{scope ? 'Gestión congregacional' : 'Supervisión Nacional de Células'}</span>
           <h2>Células y grupos de amistad</h2>
-          <p>Recibe los informes semanales y convierte las respuestas en un resumen listo para compartir.</p>
+          <p>Los informes semanales de cada célula, listos para compartir.</p>
         </div>
         {showLocalDetails && <div className="cells-hero-actions">
           <button type="button" className="secondary-action" onClick={() => setImportOpen(true)}>
@@ -4179,10 +4180,10 @@ function Reports({
           <h2>Informes</h2>
           <p>
             {committeeInfo
-              ? 'Actividades realizadas, asistencia por congregación, estado de asignaciones y finanzas propias del comité.'
+              ? 'Actividades, asistencia y dinero del comité.'
               : canReview && !scope
-                ? 'Supervisa los informes mensuales y cuatrimestrales enviados por cada congregación.'
-                : 'Un solo lugar para preparar, revisar y enviar la información de la congregación.'}
+                ? 'Los informes que envía cada congregación.'
+                : 'Prepará, revisá y enviá los informes de la congregación.'}
           </p>
         </div>
         <div className="report-header-actions">
@@ -4277,7 +4278,7 @@ function Reports({
       <div className="analytics-heading">
         <span className="eyebrow">Consultar registros</span>
         <h3>Análisis del período</h3>
-        <p>Explora los gráficos o abre el detalle de cada movimiento. Esta vista complementa la gestión del período.</p>
+        <p>Gráficos y detalle de cada movimiento.</p>
       </div>
 
       <div className="crm-controls report-filter-bar">
@@ -5319,8 +5320,8 @@ function CommitteeWorkspaceView({
           <h2>{committee.name}</h2>
           <p>
             {mode === 'operativo'
-              ? 'Crea actividades nacionales, asigna tareas a las congregaciones, revisa devoluciones y toma asistencia en eventos del comité.'
-              : 'Resumen ejecutivo de atención inmediata: próximo vencimiento, respuestas por congregación y agenda del comité.'}
+              ? 'Actividades, pedidos a las congregaciones y asistencia.'
+              : 'Lo que vence, cómo responde cada congregación y la agenda.'}
           </p>
           <div className="committee-hero-meta">
             <span>{activities.filter(a => a.status === 'Publicada').length} actividades activas</span>
@@ -6652,11 +6653,8 @@ export default function CRM({
             <div className="login-brand-mark">
               <img src="./logo-portal-nacional.png" alt="Logo Portal Nacional" />
             </div>
-            <span className="eyebrow" style={{ display: 'block', marginTop: 6 }}>
-              IEANJESÚS Uruguay · Iglesia Evangélica Apostólica del Nombre de Jesús
-            </span>
             <h1>Portal Nacional</h1>
-            <p>Plataforma de Gestión Congregacional, Comités Nacionales y Supervisión Ministerial</p>
+            <p>IEANJESÚS Uruguay</p>
           </div>
 
           {cloudEnabled() ? (
@@ -6664,9 +6662,8 @@ export default function CRM({
           ) : (
             <>
               <div className="security-disclaimer official-setup-notice">
-                <strong>Versión oficial · preparación local</strong>
-                <span>Empieza con una base vacía, sin personas ni perfiles de prueba. Los datos quedan en este dispositivo.</span>
-                <span>Para que varias personas trabajen juntas, se conecta la base central (ver docs/puesta-en-marcha.md). Hasta entonces, cada dispositivo guarda lo suyo.</span>
+                <strong>Preparación local</strong>
+                <span>Empieza vacía y los datos quedan solo en este dispositivo.</span>
               </div>
               <button
                 type="button"
@@ -6681,12 +6678,10 @@ export default function CRM({
               </button>
             </>
           )}
-          <div className="demo-entry-separator"><span>o explora con datos de ejemplo</span></div>
           <div className="demo-entry-card">
             <div>
-              <strong>Demostración de tres meses</strong>
-              <span>Congregaciones, comité, lugar de predicación, asistencia, informes y finanzas ficticias.</span>
-              <small>Es independiente de la preparación local. Los cambios se descartan al salir.</small>
+              <strong>¿Querés probarlo primero?</strong>
+              <span>Una demostración con datos de ejemplo. Lo que cambies se borra al salir.</span>
             </div>
             <button
               type="button"
@@ -7220,10 +7215,12 @@ function Configuration({ state, onRestore, allowRestore = true, showUsers = fals
 
   return (
     <>
-      <h2>Configuración, respaldo y restauración</h2>
-      <p>
-        Administra las copias de seguridad de Portal Nacional. Los respaldos incluyen todas las iglesias, actividades nacionales, asignaciones, finanzas y personas.
-      </p>
+      <div className="page-title-row">
+        <div>
+          <h2>Configuración</h2>
+          <p>Tu contraseña, los usuarios y las copias de seguridad.</p>
+        </div>
+      </div>
 
       {cloudEnabled() && <OwnPassword />}
       {showUsers && <UsersAdmin state={state} churchId={usersChurchId} />}
