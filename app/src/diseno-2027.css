@@ -762,9 +762,15 @@ body .record-dialog textarea { width: 100% !important; resize: vertical; }
 body .record-dialog .record-fields > * { min-width: 0; }
 
 /* Números de Células en celulares chicos: entran en su tarjeta */
-@media (max-width: 380px) {
-  body .cells-kpis strong { font-size: 18px !important; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  /* En el celular el ícono va arriba y el número usa todo el ancho de la tarjeta */
+  body .cells-kpis > div { display: flex !important; flex-direction: column; align-items: flex-start; gap: 4px; overflow: hidden; }
+  body .cells-kpis > div > * { grid-column: auto !important; grid-row: auto !important; max-width: 100%; }
+  body .cells-kpis strong { font-size: 20px !important; overflow-wrap: anywhere; }
   body .cells-kpis small { overflow-wrap: anywhere; }
+}
+@media (max-width: 380px) {
+  body .cells-kpis strong { font-size: 18px !important; }
 }
 
 /* Letra chica (por ejemplo, el nombre del pastor debajo de la iglesia): nunca menos de 12px */
