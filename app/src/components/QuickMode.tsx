@@ -1049,7 +1049,7 @@ function MoneyFlow({ scope, save, onExit, allowTithe = true }: { scope: string; 
           <label className="qm-photo">
             <Camera size={20} />
             <span>{photo ? 'Foto del recibo agregada ✓' : 'Agregar foto del recibo (opcional)'}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => handlePhoto(e.target.files?.[0])} />
+            <input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])} />
           </label>
         )}
       </div>
@@ -1491,7 +1491,7 @@ function RequestAnswer({
           <label className="qm-photo">
             <Camera size={20} />
             <span>Agregar una foto (opcional)</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { void addPhoto(e.target.files?.[0]); e.target.value = '' }} />
+            <input type="file" accept="image/*" onChange={e => { void addPhoto(e.target.files?.[0]); e.target.value = '' }} />
           </label>
         )}
       </div>

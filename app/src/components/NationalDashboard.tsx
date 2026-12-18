@@ -101,7 +101,7 @@ export function NationalDashboard({ state, workspaceName }: { state: State; work
   const alerts = rows.flatMap(({ ch, f }) => [
     daysSince(f.lastActivity) > 21 ? { ch, text: f.lastActivity ? `No anota nada hace ${daysSince(f.lastActivity)} días` : 'Todavía no empezó a usar el Portal', level: 'red' } : null,
     !isCurrent && !SENT.includes(f.reportStatus) ? { ch, text: `Falta el informe de ${monthLabel}`, level: 'yellow' } : null,
-    f.requests - f.answered > 0 ? { ch, text: `${f.requests - f.answered} pedido(s) de comité sin responder`, level: 'yellow' } : null,
+    f.requests - f.answered > 0 ? { ch, text: `${f.requests - f.answered === 1 ? '1 pedido de comité sin responder' : `${f.requests - f.answered} pedidos de comité sin responder`}`, level: 'yellow' } : null,
     f.services && f.expenses > f.income * 1.1 ? { ch, text: 'Gastó más de lo que entró este mes', level: 'yellow' } : null
   ].filter(Boolean) as Array<{ ch: Row; text: string; level: string }>)
 

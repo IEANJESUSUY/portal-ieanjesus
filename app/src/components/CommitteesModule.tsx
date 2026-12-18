@@ -344,7 +344,7 @@ export function NationalAdminCommitteesView({
                       {aa.reportSummary || aa.description || 'Sin respuesta aún'}
                       {aa.photos?.length > 0 && (
                         <small style={{ display: 'block', color: '#0b63ce' }}>
-                          {aa.photos.length} foto(s) adjunta(s)
+                          {aa.photos.length === 1 ? '1 foto adjunta' : `${aa.photos.length} fotos adjuntas`}
                         </small>
                       )}
                     </td>

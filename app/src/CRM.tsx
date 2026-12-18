@@ -60,7 +60,8 @@ import { QuickMode, requestQuickFlow } from './components/QuickMode'
 import { LocalRequests } from './components/LocalRequests'
 import { SectionTabs } from './components/SectionTabs'
 
-import { type Row, type State, money, today, label, normalizeText, formatDate, plural, committeeLabel, findPossibleDuplicates, lastDateForWeekday, WEEKDAYS, compressPhoto, compressFor, parseCsv } from './utils'
+import { type Row, type State, money, today, label, normalizeText, formatDate, plural, committeeLabel, findPossibleDuplicates, lastDateForWeekday, WEEKDAYS, compressPhoto, compressFor } from './utils'
+import { TABLE_ACCEPT, fetchGoogleSheet, readTableFile, sheetDate } from './tables'
 import { PeopleImport } from './components/PeopleImport'
 type Field = { key: string; label: string; type: string; required: boolean; options: string[] }
 const catalog = definitions as Record<string, { title: string; fields: Field[] }>
@@ -79,14 +80,6 @@ function parseLocalNumber(value: unknown) {
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0
 }
 
-function normalizeGoogleSheetUrl(value: string) {
-  const url = value.trim()
-  if (!url) return ''
-  const id = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)?.[1]
-  if (!id) return url
-  const gid = url.match(/[?&#]gid=(\d+)/)?.[1] || '0'
-  return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`
-}
 
 const escapeXml = (value: unknown) => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -721,7 +714,7 @@ function PersonModal({
           <label>
             <span>Fotografía</span>
             <div className="photo-picker-row">
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => handlePhoto(e.target.files?.[0])} />
+              <input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])} />
               {draft.photo && (
                 <div className="photo-preview-chip">
                   <img src={draft.photo} alt="Vista previa" className="record-photo" />
@@ -3525,9 +3518,8 @@ function CellGroupsDashboard({
     }
   }
 
-  async function importResponses(text: string, source: 'Google Forms / CSV' | 'Enlace público de Google Sheets') {
-    const parsed = parseCsv(text)
-    if (parsed.length < 2) throw new Error('El archivo no contiene respuestas para importar.')
+  async function importResponses(parsed: string[][], source: 'Google Forms / CSV' | 'Enlace público de Google Sheets') {
+    if (parsed.length < 2) throw new Error('La planilla no tiene respuestas: solo encontré la fila de títulos.')
     const headers = parsed[0].map(normalizeText)
     const findColumn = (...names: string[]) =>
       headers.findIndex(header =>
@@ -3554,8 +3546,8 @@ function CellGroupsDashboard({
         missing.add(groupName)
         continue
       }
-      const start = /^\d{4}-\d{2}-\d{2}$/.test(values[indexes.start] || '') ? values[indexes.start] : weekStart
-      const end = /^\d{4}-\d{2}-\d{2}$/.test(values[indexes.end] || '') ? values[indexes.end] : weekEnd
+      const start = sheetDate(values[indexes.start]) || weekStart
+      const end = sheetDate(values[indexes.end]) || weekEnd
       const previous = allReports.find(
         report => report.groupId === group.id && report.weekStart === start && report.weekEnd === end
       )
@@ -3587,19 +3579,15 @@ function CellGroupsDashboard({
   }
 
   async function syncSheet() {
-    const url = normalizeGoogleSheetUrl(sheetUrl)
-    if (!url) {
-      setMessage('Pega primero el enlace de la hoja de respuestas.')
+    if (!sheetUrl.trim()) {
+      setMessage('Pegá primero el enlace de la hoja de respuestas.')
       return
     }
     setBusy(true)
     setMessage('')
     try {
-      localStorage.setItem('pn_cells_sheet_url', sheetUrl)
-      const response = await fetch(url)
-      if (!response.ok)
-        throw new Error('No se pudo leer la hoja. Debe estar publicada o compartida para lectura mediante enlace.')
-      await importResponses(await response.text(), 'Enlace público de Google Sheets')
+      try { localStorage.setItem('pn_cells_sheet_url', sheetUrl) } catch { /* sin almacenamiento */ }
+      await importResponses(await fetchGoogleSheet(sheetUrl), 'Enlace público de Google Sheets')
     } catch (error) {
       setMessage((error as Error).message)
     } finally {
@@ -3632,7 +3620,7 @@ function CellGroupsDashboard({
           <>
             <div className="cells-period-title">
               <span>Semana informada</span>
-              <strong>{weekStart} — {weekEnd}</strong>
+              <strong>{formatDate(weekStart)} al {formatDate(weekEnd)}</strong>
             </div>
             <label>
               Desde
@@ -4026,7 +4014,7 @@ function CellGroupsDashboard({
               <div>
                 <span className="eyebrow">Google Forms</span>
                 <h2>Importar respuestas semanales</h2>
-                <p>Usa la hoja vinculada al formulario o descarga sus respuestas como CSV.</p>
+                <p>Pegá el enlace de la hoja de respuestas o elegí el archivo (CSV o Excel).</p>
               </div>
               <button type="button" className="icon-close" onClick={() => setImportOpen(false)} aria-label="Cerrar">
                 <X size={20} />
@@ -4036,11 +4024,8 @@ function CellGroupsDashboard({
               <div className="cell-import-option">
                 <Link2 size={23} />
                 <div>
-                  <strong>Sincronizar una hoja pública</strong>
-                  <p>
-                    Pega el enlace de Google Sheets. La hoja debe estar publicada o compartida para lectura mediante
-                    enlace.
-                  </p>
+                  <strong>Leer la hoja de Google</strong>
+                  <p>En la hoja: Compartir → «Cualquier persona con el enlace». Después copiá el enlace y pegalo acá.</p>
                 </div>
                 <input
                   type="url"
@@ -4061,13 +4046,15 @@ function CellGroupsDashboard({
                 <span>Columnas reconocidas: Célula, Adultos, Visitas, Niños, Ofrenda y Líder.</span>
                 <input
                   type="file"
-                  accept=".csv,text/csv"
+                  accept={TABLE_ACCEPT}
                   onChange={async event => {
                     const file = event.target.files?.[0]
+                    event.target.value = ''
                     if (!file) return
                     setBusy(true)
+                    setMessage('')
                     try {
-                      await importResponses(await file.text(), 'Google Forms / CSV')
+                      await importResponses(await readTableFile(file), 'Google Forms / CSV')
                     } catch (error) {
                       setMessage((error as Error).message)
                     } finally {
@@ -4077,6 +4064,8 @@ function CellGroupsDashboard({
                 />
               </label>
             </div>
+            {/* El aviso se muestra adentro de la ventana: detrás de ella no se veía. */}
+            {message && <p className="people-import-error" role="alert">{message}</p>}
           </div>
         </div>
       )}
@@ -4873,7 +4862,7 @@ function CongregationReturnForm({
               Subir fotografía
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*"
                 style={{ display: 'none' }}
                 onChange={e => handleAddPhoto(e.target.files?.[0])}
               />

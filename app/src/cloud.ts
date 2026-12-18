@@ -41,7 +41,10 @@ export const hasCloudSession = () => Boolean(readSession())
 // Error de "no hay señal": lo que se estaba guardando queda en el celular y se manda después.
 export class OfflineError extends Error {
   constructor() {
-    super('Sin señal: queda guardado en este celular y se envía solo cuando vuelva la conexión.')
+    // Con internet pero sin respuesta de la base (por ejemplo, si quedó en pausa) no se dice "sin señal".
+    super(typeof navigator !== 'undefined' && navigator.onLine === false
+      ? 'Sin señal: queda guardado en este celular y se envía solo cuando vuelva la conexión.'
+      : 'La base central no responde en este momento: queda guardado en este dispositivo y se envía solo cuando vuelva.')
   }
 }
 

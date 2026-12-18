@@ -48,6 +48,45 @@ export async function testPhoto(browser, { color = '#3d6bb3', width = 800, heigh
   return { name: `foto-${width}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(data.split(',')[1], 'base64') }
 }
 
+// Planilla de Excel (.xlsx) de prueba armada en el momento, como la que baja Google o guarda Excel.
+// rows: [['Nombre', 'Apellido'], ['Ana', 'Pérez']]. Los números van como número (fechas de Excel incluidas).
+export async function testXlsx(rows, name = 'respuestas.xlsx') {
+  const { deflateRawSync } = await import('node:zlib')
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 })
+  const crc32 = buf => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0 }
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  const strings = []
+  const sheetRows = rows.map((row, r) => `<row r="${r + 1}">${row.map((value, c) => {
+    const ref = String.fromCharCode(65 + c) + (r + 1)
+    if (typeof value === 'number') return `<c r="${ref}"><v>${value}</v></c>`
+    strings.push(value)
+    return `<c r="${ref}" t="s"><v>${strings.length - 1}</v></c>`
+  }).join('')}</row>`).join('')
+  const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+  const files = {
+    '[Content_Types].xml': '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+    'xl/workbook.xml': `<?xml version="1.0"?><workbook ${ns} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Respuestas" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/sharedStrings.xml': `<?xml version="1.0"?><sst ${ns}>${strings.map(s => `<si><t>${esc(s)}</t></si>`).join('')}</sst>`,
+    'xl/worksheets/sheet1.xml': `<?xml version="1.0"?><worksheet ${ns}><sheetData>${sheetRows}</sheetData></worksheet>`
+  }
+  const locals = [], centrals = []
+  let offset = 0
+  for (const [file, text] of Object.entries(files)) {
+    const raw = Buffer.from(text), data = deflateRawSync(raw), fname = Buffer.from(file)
+    const head = Buffer.alloc(30); head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(20, 4); head.writeUInt16LE(8, 8)
+    head.writeUInt32LE(crc32(raw), 14); head.writeUInt32LE(data.length, 18); head.writeUInt32LE(raw.length, 22); head.writeUInt16LE(fname.length, 26)
+    const central = Buffer.alloc(46); central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6); central.writeUInt16LE(8, 10)
+    central.writeUInt32LE(crc32(raw), 16); central.writeUInt32LE(data.length, 20); central.writeUInt32LE(raw.length, 24); central.writeUInt16LE(fname.length, 28); central.writeUInt32LE(offset, 42)
+    locals.push(head, fname, data); centrals.push(central, fname)
+    offset += 30 + fname.length + data.length
+  }
+  const cd = Buffer.concat(centrals), end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(files).length, 8); end.writeUInt16LE(Object.keys(files).length, 10)
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16)
+  return { name, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.concat([...locals, cd, end]) }
+}
+
 // Corre una prueba: imprime cada paso y falla si algo no se cumple o hay errores en la página.
 export async function run(name, body) {
   const browser = await launch()

@@ -1,0 +1,26 @@
+# El plan gratis de Supabase pone la base en pausa si pasa una semana sin uso, y entonces el Portal deja de
+# funcionar hasta que alguien la reactiva a mano. Esta tarea la consulta cada 3 días para que nunca se pause.
+# Usa las mismas claves públicas que la publicación (VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY).
+name: Mantener la base activa
+
+on:
+  schedule:
+    - cron: '17 9 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar la base central
+        env:
+          URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL }}
+          KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$URL" ]; then echo "Sin base central configurada"; exit 0; fi
+          status=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/records?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "La base respondió: $status"
+          if [ "$status" != "200" ]; then echo "::error::La base central no responde ($status). Puede estar en pausa: entrá a supabase.com y tocá Restore."; exit 1; fi

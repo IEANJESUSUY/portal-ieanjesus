@@ -21,7 +21,8 @@ export function parseCsv(text: string) {
   let value = ''
   let quoted = false
   const firstLine = text.replace(/^﻿/, '').split(/\r?\n/, 1)[0]
-  const delimiter = (firstLine.match(/;/g)?.length || 0) > (firstLine.match(/,/g)?.length || 0) ? ';' : ','
+  const counts = { ',': firstLine.match(/,/g)?.length || 0, ';': firstLine.match(/;/g)?.length || 0, '\t': firstLine.match(/\t/g)?.length || 0 }
+  const delimiter = (Object.keys(counts) as Array<keyof typeof counts>).reduce((a, b) => (counts[b] > counts[a] ? b : a), ',')
   const source = text.replace(/^﻿/, '')
   for (let index = 0; index < source.length; index++) {
     const char = source[index]
@@ -85,10 +86,12 @@ export const PHOTO = {
 export const compressFor = (kind: keyof typeof PHOTO, file: File) => compressPhoto(file, ...PHOTO[kind])
 
 // Compresor de imágenes en cliente: reduce dimensiones y convierte a WebP
+// Acepta cualquier foto que el navegador pueda abrir (JPG, PNG, WebP, HEIC del iPhone, GIF, AVIF, BMP…)
+// y la guarda en WebP, o en JPG en los navegadores que no saben crear WebP.
 export async function compressPhoto(file: File, maxWidth = 900, maxHeight = 900, quality = 0.82): Promise<string> {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    throw new Error('Formato no admitido. Selecciona JPG, PNG o WebP.')
-  }
+  const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|gif|avif|bmp|tiff?)$/i.test(file.name)
+  if (!isImage) throw new Error('Ese archivo no es una foto. Elegí una imagen (por ejemplo, una foto de la galería).')
+  if (file.size > 40 * 1024 * 1024) throw new Error('La foto es demasiado grande. Elegí otra o sacale una captura de pantalla.')
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => {
@@ -110,10 +113,17 @@ export async function compressPhoto(file: File, maxWidth = 900, maxHeight = 900,
         canvas.height = height
         const ctx = canvas.getContext('2d')
         if (!ctx) return reject(new Error('No se pudo inicializar canvas.'))
+        // Fondo blanco: las fotos con transparencia (PNG) no quedan negras al pasar a JPG.
+        ctx.fillStyle = '#fff'
+        ctx.fillRect(0, 0, width, height)
         ctx.drawImage(img, 0, 0, width, height)
-        resolve(canvas.toDataURL('image/webp', quality))
+        const webp = canvas.toDataURL('image/webp', quality)
+        resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality))
       }
-      img.onerror = () => reject(new Error('No se pudo procesar la imagen.'))
+      img.onerror = () =>
+        reject(new Error(/heic|heif/i.test(file.type + file.name)
+          ? 'Este navegador no puede abrir fotos HEIC del iPhone. En el iPhone: Ajustes → Cámara → Formatos → «Más compatible», o mandá una captura de la foto.'
+          : 'No se pudo abrir esa foto. Probá con otra o con una captura de pantalla.'))
       img.src = String(reader.result)
     }
     reader.onerror = () => reject(new Error('No se pudo leer el archivo.'))

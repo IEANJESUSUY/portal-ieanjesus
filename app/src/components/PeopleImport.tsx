@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, FileUp, X } from 'lucide-react'
-import { type Row, type State, findPossibleDuplicates, label, normalizeText, parseCsv, today } from '../utils'
+import { AlertTriangle, CheckCircle2, FileUp, Link2, X } from 'lucide-react'
+import { type Row, type State, findPossibleDuplicates, label, normalizeText, today } from '../utils'
+import { TABLE_ACCEPT, fetchGoogleSheet, readTableFile, sheetDate } from '../tables'
 
 type Save = (collection: string, row: Row) => Promise<any>
 type Status = 'nueva' | 'repetida' | 'sin-permiso' | 'incompleta'
@@ -13,19 +14,10 @@ const STATUS_TEXT: Record<Status, string> = {
   incompleta: 'Faltan datos'
 }
 
-// Fechas como las exporta Google: 15/03/1990, 15-3-90 o 1990-03-15.
+// Fechas como las exportan Google y Excel: 15/03/1990, 15-3-90, 1990-03-15 o el número de día de Excel.
 function parseDate(value = '') {
-  const text = value.trim()
-  let year = '', month = '', day = ''
-  let match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text)
-  if (match) [, year, month, day] = match
-  else if ((match = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/.exec(text))) {
-    ;[, day, month, year] = match
-    if (year.length === 2) year = `${Number(year) > 30 ? '19' : '20'}${year}`
-  }
-  if (!year || Number(month) < 1 || Number(month) > 12 || Number(day) < 1 || Number(day) > 31) return ''
-  const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
-  return iso <= today() ? iso : ''
+  const iso = sheetDate(value)
+  return iso && iso <= today() ? iso : ''
 }
 
 function parseYear(value = '') {
@@ -36,9 +28,8 @@ function parseYear(value = '') {
 const isYes = (value = '') => /^s[ií]/i.test(value.trim())
 
 // Lee las respuestas del formulario de Google y las convierte en fichas de Personas de la congregación.
-function readResponses(text: string, state: State, scope: string) {
-  const rows = parseCsv(text)
-  if (rows.length < 2) throw new Error('El archivo no tiene respuestas. Descargá la hoja de respuestas como CSV.')
+function readResponses(rows: string[][], state: State, scope: string) {
+  if (rows.length < 2) throw new Error('La planilla no tiene respuestas: solo encontré la fila de títulos.')
   const headers = rows[0].map(normalizeText)
   const pick = (test: (header: string) => boolean) => headers.findIndex(test)
   const col = {
@@ -126,16 +117,21 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
   )
   const count = (status: Status) => (candidates || []).filter(c => c.status === status).length
 
-  async function readFile(file?: File) {
-    if (!file) return
+  const [sheetLink, setSheetLink] = useState('')
+
+  async function load(read: () => Promise<string[][]>) {
     setError('')
+    setBusy(true)
     try {
-      setCandidates(readResponses(await file.text(), state, scope))
+      setCandidates(readResponses(await read(), state, scope))
     } catch (e) {
       setCandidates(null)
       setError((e as Error).message)
+    } finally {
+      setBusy(false)
     }
   }
+  const readFile = (file?: File) => file && load(() => readTableFile(file))
 
   async function importAll() {
     setBusy(true)
@@ -194,13 +190,18 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
           <>
             <ol className="people-import-steps">
               <li>En Google Forms abrí <b>Respuestas</b> y tocá <b>Ver en Hojas de cálculo</b>.</li>
-              <li>En la hoja: <b>Archivo → Descargar → Valores separados por comas (.csv)</b>.</li>
-              <li>Elegí ese archivo acá abajo. Antes de guardar vas a ver quiénes entran.</li>
+              <li>Copiá el enlace de esa hoja y pegalo acá, o descargala (CSV o Excel) y elegí el archivo.</li>
+              <li>Antes de guardar vas a ver quiénes entran.</li>
             </ol>
+            <form className="people-import-link" onSubmit={e => { e.preventDefault(); void load(() => fetchGoogleSheet(sheetLink)) }}>
+              <Link2 size={20} aria-hidden />
+              <input type="url" inputMode="url" value={sheetLink} onChange={e => setSheetLink(e.target.value)} placeholder="Pegá el enlace de la hoja de Google" aria-label="Enlace de la hoja de Google" />
+              <button type="submit" className="primary-action" disabled={busy || !sheetLink.trim()}>{busy ? 'Leyendo…' : 'Leer hoja'}</button>
+            </form>
             <label className="people-import-file">
               <FileUp size={24} />
-              <span>Elegir el archivo de respuestas (.csv)</span>
-              <input type="file" accept=".csv,text/csv" onChange={e => void readFile(e.target.files?.[0])} />
+              <span>Elegir el archivo de respuestas (CSV o Excel)</span>
+              <input type="file" accept={TABLE_ACCEPT} onChange={e => { void readFile(e.target.files?.[0]); e.target.value = '' }} />
             </label>
           </>
         ) : (

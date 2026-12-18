@@ -61,7 +61,7 @@
   /* Calendario: números de los días */
   .people-page.crm:not(.quick-mode-page) :is(.calendar-day-num, .mini-calendar-day span) { font-size: 14px; }
   .people-page.crm:not(.quick-mode-page) :is(.calendar-weekday-cell, .mini-calendar-weekdays span) { font-size: 12px; }
-  .people-page.crm:not(.quick-mode-page) .calendar-day-count { font-size: 11px; }
+  .people-page.crm:not(.quick-mode-page) .calendar-day-count { font-size: 12px; }
 
   /* Menú lateral */
   .sidebar .nav-item span { font-size: 16px; }
