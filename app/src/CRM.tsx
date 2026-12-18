@@ -75,7 +75,9 @@ const routes: Record<string, string> = {
 function parseLocalNumber(value: unknown) {
   const cleaned = String(value ?? '').replace(/[$\s]/g, '')
   if (!cleaned) return 0
-  const normalized = cleaned.includes(',') ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned
+  // "2.150" es dos mil ciento cincuenta (punto de miles), no 2,15.
+  const normalized = cleaned.includes(',') ? cleaned.replace(/\./g, '').replace(',', '.')
+    : /^\d{1,3}(\.\d{3})+$/.test(cleaned) ? cleaned.replace(/\./g, '') : cleaned
   const parsed = Number(normalized.replace(/[^0-9.-]/g, ''))
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0
 }
@@ -3394,7 +3396,8 @@ function CellGroupsDashboard({
     leader: ''
   })
 
-  const reports = allReports.filter(report => report.weekStart === weekStart && report.weekEnd === weekEnd)
+  // Informes cuya semana empieza dentro del período elegido (una semana, un mes o lo que se elija).
+  const reports = allReports.filter(report => String(report.weekStart) >= weekStart && String(report.weekStart) <= weekEnd)
   const groupRows = scopedGroups.map((group, index) => {
     const matching = reports.filter(report => report.groupId === group.id)
     const adults = matching.reduce((sum, report) => sum + Number(report.adults || 0), 0)
@@ -3520,60 +3523,93 @@ function CellGroupsDashboard({
 
   async function importResponses(parsed: string[][], source: 'Google Forms / CSV' | 'Enlace público de Google Sheets') {
     if (parsed.length < 2) throw new Error('La planilla no tiene respuestas: solo encontré la fila de títulos.')
+    if (!scope) throw new Error('Entrá a la congregación para importar sus células.')
     const headers = parsed[0].map(normalizeText)
-    const findColumn = (...names: string[]) =>
-      headers.findIndex(header =>
-        names.some(name => header === normalizeText(name) || header.includes(normalizeText(name)))
-      )
+    // Primera columna cuyo título contiene alguna de las palabras (y ninguna de las excluidas).
+    const findColumn = (names: string[], not: string[] = []) =>
+      headers.findIndex(h => names.some(n => h.includes(normalizeText(n))) && !not.some(n => h.includes(normalizeText(n))))
+    const visitors = findColumn(['visitas', 'visitantes', 'amigos', 'no bautizados'])
     const indexes = {
-      group: findColumn('célula', 'celula', 'grupo de amistad', 'grupo'),
-      adults: findColumn('adultos', 'adulto'),
-      visitors: findColumn('visitas', 'visitantes', 'amigos'),
-      children: findColumn('niños', 'ninos', 'menores'),
-      offering: findColumn('ofrenda', 'ofrendas'),
-      leader: findColumn('líder', 'lider', 'responsable'),
-      start: findColumn('inicio de la semana', 'fecha inicio'),
-      end: findColumn('fin de la semana', 'fecha fin')
+      group: findColumn(['célula', 'grupo de amistad', 'grupo', 'gda'], ['celular']),
+      // "Hermanos (bautizados)" son los adultos; "Visitas (no bautizados)" no cuentan acá.
+      adults: findColumn(['adultos', 'adulto', 'hermanos', 'miembros', 'asistentes']) >= 0
+        ? findColumn(['adultos', 'adulto', 'hermanos', 'miembros', 'asistentes'])
+        : findColumn(['bautizados'], ['no bautizados']),
+      visitors,
+      children: findColumn(['niños', 'menores']),
+      offering: findColumn(['ofrenda']),
+      leader: findColumn(['líder', 'responsable', 'quien dirige']),
+      stamp: findColumn(['marca temporal', 'timestamp', 'fecha de la reunion', 'fecha']),
+      start: findColumn(['inicio de la semana', 'fecha inicio']),
+      end: findColumn(['fin de la semana', 'fecha fin']),
+      news: findColumn(['novedades', 'testimonio', 'comentario', 'observaciones']),
+      photo: findColumn(['foto'])
     }
-    if (indexes.group < 0) throw new Error('No encontré una columna llamada Célula o Grupo de amistad.')
+    if (indexes.group < 0)
+      throw new Error(`No encontré la columna con el nombre de la célula. Los títulos de tu planilla son: ${parsed[0].filter(Boolean).join(' · ')}.`)
+    // Semana de lunes a domingo que contiene la fecha de la respuesta.
+    const weekOf = (iso: string) => {
+      const day = new Date(`${iso}T12:00:00`)
+      const monday = new Date(day)
+      monday.setDate(day.getDate() - ((day.getDay() + 6) % 7))
+      const sunday = new Date(monday)
+      sunday.setDate(monday.getDate() + 6)
+      const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      return [toIso(monday), toIso(sunday)]
+    }
+    // "Célula Centro", "CENTRO" y "centro" son la misma célula.
+    const bare = (text: string) => normalizeText(text).replace(/^(celula|grupo de amistad|grupo|gda)\s+/, '').trim()
+    const groups = [...scopedGroups]
+    const created: string[] = []
+    const saved = new Map(allReports.map(r => [`${r.groupId}|${r.weekStart}`, r.id]))
+    const rows = parsed.slice(1).filter(values => values[indexes.group]?.trim())
     let imported = 0
-    const missing = new Set<string>()
-    for (const values of parsed.slice(1)) {
-      const groupName = values[indexes.group]?.trim()
-      if (!groupName) continue
-      const group = scopedGroups.find(item => normalizeText(item.name) === normalizeText(groupName))
+    let lastWeek: string[] = []
+    for (const values of rows) {
+      const groupName = values[indexes.group].trim()
+      let group = groups.find(item => bare(item.name) === bare(groupName))
       if (!group) {
-        missing.add(groupName)
-        continue
+        // La célula todavía no está en el Portal: se crea sola con el nombre que viene en el formulario.
+        const pretty = groupName.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu, c => c.toLocaleUpperCase('es'))
+        group = await save('groups', { id: '', name: pretty, kind: 'Célula', churchId: scope, members: [], notes: 'Creada al importar el formulario de los grupos de amistad.' })
+        groups.push(group!)
+        created.push(pretty)
       }
-      const start = sheetDate(values[indexes.start]) || weekStart
-      const end = sheetDate(values[indexes.end]) || weekEnd
-      const previous = allReports.find(
-        report => report.groupId === group.id && report.weekStart === start && report.weekEnd === end
-      )
-      await save('cellReports', {
-        id: previous?.id || '',
-        name: `${group.name} · ${start} a ${end}`,
-        churchId: group.churchId,
-        groupId: group.id,
+      const responseDate = sheetDate(values[indexes.stamp]) || today()
+      const [start, end] = indexes.start >= 0 && sheetDate(values[indexes.start])
+        ? [sheetDate(values[indexes.start]), sheetDate(values[indexes.end]) || weekOf(sheetDate(values[indexes.start]))[1]]
+        : weekOf(responseDate)
+      const key = `${group!.id}|${start}`
+      const news = indexes.news >= 0 ? values[indexes.news]?.trim() : ''
+      const photos = indexes.photo >= 0 ? values[indexes.photo]?.trim() : ''
+      const report = await save('cellReports', {
+        id: saved.get(key) || '',
+        name: `${group!.name} · ${start} a ${end}`,
+        churchId: scope,
+        groupId: group!.id,
         weekStart: start,
         weekEnd: end,
+        meetingDate: responseDate,
         adults: String(parseLocalNumber(values[indexes.adults])),
         visitors: String(parseLocalNumber(values[indexes.visitors])),
         children: String(parseLocalNumber(values[indexes.children])),
         offering: String(parseLocalNumber(values[indexes.offering])),
         leader: indexes.leader >= 0 ? values[indexes.leader] : '',
         source,
-        notes: ''
+        notes: [news && !/^(ok|no|sin novedades?|-)$/i.test(news) ? news : '', photos ? `Fotos: ${photos}` : ''].filter(Boolean).join('\n')
       })
+      if (report?.id) saved.set(key, report.id)
       imported++
+      if (start >= (lastWeek[0] || '')) lastWeek = [start, end]
+      if (imported % 10 === 0) setMessage(`Importando… ${imported} de ${rows.length}`)
     }
-    if (!imported && missing.size)
-      throw new Error(`No se importó nada. Primero crea estas células: ${[...missing].join(', ')}.`)
+    if (!imported) throw new Error('La planilla no tiene respuestas con el nombre de la célula completo.')
+    // Muestra la semana más reciente que llegó.
+    if (lastWeek.length) { setWeekStart(lastWeek[0]); setWeekEnd(lastWeek[1]) }
     setMessage(
-      `${imported} respuesta${imported === 1 ? '' : 's'} importada${imported === 1 ? '' : 's'}${
-        missing.size ? `. Sin coincidencia: ${[...missing].join(', ')}` : '.'
-      }`
+      `Listo: ${imported} ${imported === 1 ? 'respuesta importada' : 'respuestas importadas'}` +
+      (created.length ? `. Se agregaron ${created.length} ${created.length === 1 ? 'célula nueva' : 'células nuevas'}: ${created.join(', ')}.` : '.') +
+      ' Si volvés a importar, se actualiza sin repetir.'
     )
     setImportOpen(false)
   }
@@ -4042,8 +4078,8 @@ function CellGroupsDashboard({
               </div>
               <label className="cell-file-drop">
                 <Upload size={25} />
-                <strong>Elegir archivo CSV</strong>
-                <span>Columnas reconocidas: Célula, Adultos, Visitas, Niños, Ofrenda y Líder.</span>
+                <strong>{busy ? 'Leyendo…' : 'Elegir archivo (CSV o Excel)'}</strong>
+                <span>Sirve la planilla de respuestas del formulario tal como está: grupo, hermanos, niños, visitas, ofrenda, fotos y novedades. Las células que falten se crean solas.</span>
                 <input
                   type="file"
                   accept={TABLE_ACCEPT}
@@ -4065,7 +4101,8 @@ function CellGroupsDashboard({
               </label>
             </div>
             {/* El aviso se muestra adentro de la ventana: detrás de ella no se veía. */}
-            {message && <p className="people-import-error" role="alert">{message}</p>}
+            {message && <p className={message.startsWith('Importando') ? 'cells-message' : 'people-import-error'} role="alert">{message}</p>}
+            {busy && !message && <p className="cells-message" role="status">Leyendo la planilla…</p>}
           </div>
         </div>
       )}
