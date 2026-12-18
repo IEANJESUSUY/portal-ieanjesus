@@ -1960,6 +1960,15 @@ function Directory({
             <span>Resultado</span>
             <strong>{money(financeIncome - financeExpense)}</strong>
           </div>
+          {/* Al tocar «Ver montos de diezmos» aparece también su total (sigue aparte de los totales). */}
+          {showTitheAmounts && (
+            <div className="finance-tithe">
+              <span>Diezmos (aparte)</span>
+              <strong>
+                {money(rows.filter(r => isTitheTransaction(r) && r.direction === 'Ingreso').reduce((sum, r) => sum + Number(r.amount || 0), 0))}
+              </strong>
+            </div>
+          )}
           {/* Cuentas por cobrar y por pagar solo aparecen si alguien las usa. */}
           {financeReceivable > 0 && (
             <div>

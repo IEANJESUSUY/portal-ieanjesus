@@ -33,6 +33,17 @@ await run('Panel de la Administración Nacional', async ({ browser, check, watch
   } else {
     check(await page.getByText(/No hay informes enviados de/).count() === 1, 'si no hay informes del año, lo avisa')
   }
+
+  // La ventana para pedir algo a las congregaciones se ve en la pantalla (antes quedaba al fondo de la página)
+  await page.evaluate(() => { location.hash = '#/comites' })
+  await page.getByRole('button', { name: /Nueva actividad nacional/ }).click()
+  const box = await page.locator('dialog.record-dialog').boundingBox()
+  const height = page.viewportSize().height
+  check(box && box.y >= 0 && box.y < height / 2, 'la ventana de nuevo pedido aparece en la pantalla')
+  await page.locator('dialog.record-dialog input').first().fill('Pedido de prueba')
+  await page.getByRole('button', { name: 'Asignar a congregaciones' }).click()
+  await page.locator('td', { hasText: 'Pedido de prueba' }).first().waitFor()
+  check(await page.locator('td', { hasText: 'Pedido de prueba' }).count() >= 1, 'el pedido nuevo queda en la lista')
 })
 
 await run('Comité nacional', async ({ browser, check, watch }) => {
