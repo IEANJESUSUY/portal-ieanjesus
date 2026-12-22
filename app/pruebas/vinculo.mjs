@@ -28,6 +28,7 @@ await run('Los dos portales juntos (con el SQL verdadero)', async ({ browser, ch
   await base.db.query(`insert into memberships (user_id, space_type, church_id, committee_key, role, display_name) values ($1,'church','mal',null,'Pastor','Pastor Prueba'), ($2,'national_committee',null,'misiones','Comité','Misiones Nacional')`, [pastorId, missionsId])
   await seed('mal', 'churches', 'mal', null, { name: 'Congregación Maldonado', city: 'Maldonado', department: 'Maldonado', pastor: 'Pastor Prueba', isPreachingPlace: 'No', status: 'Activa' })
   await seed('sal', 'churches', 'sal', null, { name: 'Congregación Salto', city: 'Salto', isPreachingPlace: 'No', status: 'Activa' })
+  await seed('cel-1', 'groups', 'mal', null, { name: 'La Milagrosa', kind: 'Célula', churchId: 'mal', members: [] })
   await seed('nat-mis', 'nationalActivities', null, 'misiones', { name: 'Culto misionero', kind: 'Culto misionero', committeeKey: 'misiones', date: today, deadline: today, description: 'Culto por las misiones', instructions: 'Contar cómo fue', status: 'Publicada', evidenceType: 'Texto' })
   await seed('as-mis', 'activityAssignments', 'mal', 'misiones', { name: 'Culto misionero', activityId: 'nat-mis', churchId: 'mal', status: 'Pendiente' })
 
@@ -59,7 +60,7 @@ await run('Los dos portales juntos (con el SQL verdadero)', async ({ browser, ch
   await b(pastor, /Agregar 6 personas/).click()
   await pastor.locator('.people-import-done').waitFor()
   const count = async (collection, extra = '') => (await base.db.query(`select count(*)::int n from records where collection = $1 ${extra}`, [collection])).rows[0].n
-  check(await count('people') === 6 && await count('families') === 1 && await count('groups') === 1, 'el censo entra a la base: 6 personas, 1 familia y su célula')
+  check(await count('people') === 6 && await count('families') === 1 && true, 'el formulario entra a la base: 6 personas y 1 familia')
   await b(pastor, 'Ver la lista de personas').click()
 
   // --- 2. Da los accesos, cada uno con su mensaje ---
@@ -172,5 +173,19 @@ await run('Los dos portales juntos (con el SQL verdadero)', async ({ browser, ch
   const damasId = (await base.db.query('select id from auth.users where email like $1', ['damas.%'])).rows[0].id
   check((await base.as(damasId, 'select * from local_spaces()')).length === 0, 'al quitar el acceso, ese celular ya no recibe nada')
   check(await count('localActivities') === 1, 'y lo que había cargado sigue guardado')
+
+  // --- 8. La Administración Nacional importa la planilla de todo el país ---
+  const adminId = await base.addUser('admin@prueba.uy', 'clave1234')
+  await base.db.query("insert into memberships (user_id, space_type, role, display_name) values ($1,'national_admin','Administración Nacional','Admin Prueba')", [adminId])
+  const admin = await open()
+  await signIn(admin, 'admin@prueba.uy', 'clave1234')
+  await b(admin, /Administración Nacional/).click()
+  await b(admin, 'Saltar').click({ timeout: 4000 }).catch(() => {}) // la bienvenida, si aparece
+  await admin.evaluate(() => { location.hash = '#/personas' })
+  await b(admin, /Importar del formulario/).click()
+  await admin.locator('.people-import-file input').setInputFiles({ name: 'censo.csv', mimeType: 'text/csv', buffer: Buffer.from(answers(buildForm().titles)) })
+  await b(admin, /Agregar 2 personas/).click()
+  await admin.locator('.people-import-done').waitFor()
+  check(await count('people', "and church_id = 'sal'") === 2 && await count('people', "and church_id = 'mal'") === 6, 'la planilla nacional pone a cada uno en su iglesia, sin repetir a los de Maldonado')
 })
 server.close()

@@ -28,21 +28,25 @@ export function buildForm() {
     SpreadsheetApp: { create: () => ({ setSpreadsheetLocale() {}, setSpreadsheetTimeZone() {}, getId: () => 'x', getUrl: () => 'https://hoja' }) },
     Logger: { log: t => logs.push(t) }
   })
-  vm.runInContext(readFileSync(new URL('../../drive/DigitalizacionFormulario.gs', import.meta.url), 'utf8') + '\ncrearFormulario()', context)
+  vm.runInContext(readFileSync(new URL('../../drive/DigitalizacionFormulario.gs', import.meta.url), 'utf8').replace(/var IGLESIAS = \[[^\]]*\]/, "var IGLESIAS = ['Maldonado', 'Salto', 'Iglesia sin cargar']") + '\ncrearFormulario()', context)
   return { items, logs, published, titles: items.filter(i => !['página', 'título'].includes(i.type)).map(i => i.title) }
 }
 
+const YA = n => `Hijo/a ${n}: ¿ya llenó este formulario o ya lo anotó otra persona?`
 const ACEPTO = 'Acepto que la iglesia guarde mis datos'
 // Respuestas inventadas, como bajan de Google.
 export const answers = titles => {
   const rows = [
-    { Nombre: 'Juan', Apellidos: 'Pérez Silva', Celular: '099 123 456', 'Fecha de nacimiento': '15/03/1985', Sexo: 'Hombre', Barrio: 'La Milagrosa', Dirección: 'Calle Uno 123', '¿A qué célula vas?': 'La Milagrosa', '¿Estás bautizado/a?': 'Sí', '¿En qué año te bautizaste?': '2010', 'Estado civil': 'Casado/a', 'Nombre y apellido de tu esposo/a': 'María Gómez', '¿Querés anotar a tus hijos menores de 18 años?': 'Sí', 'Hijo/a 1: nombre': 'Mateo', 'Hijo/a 1: apellidos': 'Pérez Gómez', 'Hijo/a 1: fecha de nacimiento': '04/07/2015', 'Hijo/a 1: sexo': 'Varón', 'Hijo/a 2: nombre': 'Ana Paula', 'Hijo/a 2: fecha de nacimiento': '09/11/2018', 'Hijo/a 2: sexo': 'Mujer', '¿Estás en algún comité?': 'Caballeros, Música', '¿En qué te gustaría ayudar?': 'Tocar la guitarra', Autorización: ACEPTO },
+    { '¿A qué iglesia pertenecés?': 'Maldonado', Nombre: 'Juan', Apellidos: 'Pérez Silva', Celular: '099 123 456', 'Fecha de nacimiento': '15/03/1985', Sexo: 'Hombre', Barrio: 'La Milagrosa', Dirección: 'Calle Uno 123', '¿Estás bautizado/a?': 'Sí', '¿En qué año te bautizaste?': '2010', 'Estado civil': 'Casado/a', 'Nombre y apellido de tu esposo/a': 'María Gómez', '¿Tenés hijos menores de 18 años?': 'Sí', 'Hijo/a 1: nombre': 'Mateo', 'Hijo/a 1: apellidos': 'Pérez Gómez', 'Hijo/a 1: fecha de nacimiento': '04/07/2015', 'Hijo/a 1: sexo': 'Varón', [YA(1)]: 'No', 'Hijo/a 2: nombre': 'Ana Paula', 'Hijo/a 2: apellidos': 'Pérez Gómez', [YA(2)]: 'No', 'Hijo/a 2: fecha de nacimiento': '09/11/2018', 'Hijo/a 2: sexo': 'Mujer', 'Área en la que te gustaría servir': 'Caballeros, Música', Autorización: ACEPTO },
     // Comparte el celular con el esposo: tiene que entrar igual.
-    { Nombre: 'María', Apellidos: 'Gómez', Celular: '099123456', 'Fecha de nacimiento': '02/11/1987', Sexo: 'Mujer', Barrio: 'La Milagrosa', '¿A qué célula vas?': 'La Milagrosa', '¿Estás bautizado/a?': 'Sí', 'Si te acordás, ¿cuál fue la fecha exacta de tu bautismo?': '21/06/2015', 'Estado civil': 'Casado/a', 'Nombre y apellido de tu esposo/a': 'Juan Pérez', '¿Querés anotar a tus hijos menores de 18 años?': 'No', '¿Estás en algún comité?': 'Damas Dorcas', Autorización: ACEPTO },
+    { '¿A qué iglesia pertenecés?': 'Maldonado', Nombre: 'María', Apellidos: 'Gómez', Celular: '099123456', 'Fecha de nacimiento': '02/11/1987', Sexo: 'Mujer', Barrio: 'La Milagrosa', '¿Estás bautizado/a?': 'Sí', 'Si te acordás, ¿cuál fue la fecha exacta de tu bautismo?': '21/06/2015', 'Estado civil': 'Casado/a', 'Nombre y apellido de tu esposo/a': 'Juan Pérez', '¿Tenés hijos menores de 18 años?': 'Sí', 'Hijo/a 1: nombre': 'Mateo', 'Hijo/a 1: apellidos': 'Pérez Gómez', 'Hijo/a 1: fecha de nacimiento': '04/07/2015', 'Hijo/a 1: sexo': 'Varón', [YA(1)]: 'Sí', 'Área en la que te gustaría servir': 'Damas Dorcas', Autorización: ACEPTO },
     // El padre de Juan se llama igual: no es la misma persona.
-    { Nombre: 'Juan', Apellidos: 'Pérez', Celular: '', 'Fecha de nacimiento': '20/01/1955', Sexo: 'Hombre', Barrio: 'Centro', '¿A qué célula vas?': 'Ninguna todavía', '¿Estás bautizado/a?': 'Sí', '¿En qué año te bautizaste?': '1980', 'Estado civil': 'Viudo/a', '¿Querés anotar a tus hijos menores de 18 años?': 'No', Autorización: ACEPTO },
-    { Nombre: 'Lucas', Apellidos: 'Silva', Celular: '091222333', 'Fecha de nacimiento': '10/01/2008', Sexo: 'Hombre', Barrio: 'Maldonado Nuevo', '¿A qué célula vas?': 'Ninguna todavía', '¿Estás bautizado/a?': 'No', '¿Querés anotar a tus hijos menores de 18 años?': 'No', Autorización: ACEPTO },
-    { Nombre: 'Pedro', Apellidos: 'Sin Permiso', Celular: '094555666', 'Fecha de nacimiento': '05/05/1970', Sexo: 'Hombre', Barrio: 'Centro', '¿A qué célula vas?': 'Centro', '¿Estás bautizado/a?': 'No', Autorización: '' }
+    { '¿A qué iglesia pertenecés?': 'Maldonado', Nombre: 'Juan', Apellidos: 'Pérez', Celular: '', 'Fecha de nacimiento': '20/01/1955', Sexo: 'Hombre', Barrio: 'Centro', '¿Estás bautizado/a?': 'Sí', '¿En qué año te bautizaste?': '1980', 'Estado civil': 'Viudo/a', '¿Tenés hijos menores de 18 años?': 'No', Autorización: ACEPTO },
+    { '¿A qué iglesia pertenecés?': 'Maldonado', Nombre: 'Lucas', Apellidos: 'Silva', Celular: '091222333', 'Fecha de nacimiento': '10/01/2008', Sexo: 'Hombre', Barrio: 'Maldonado Nuevo', '¿Estás bautizado/a?': 'No', '¿Tenés hijos menores de 18 años?': 'No', Autorización: ACEPTO },
+    { '¿A qué iglesia pertenecés?': 'Maldonado', Nombre: 'Pedro', Apellidos: 'Sin Permiso', Celular: '094555666', 'Fecha de nacimiento': '05/05/1970', Sexo: 'Hombre', Barrio: 'Centro', '¿Estás bautizado/a?': 'No', Autorización: '' },
+    // De otras iglesias: Maldonado no los ve; la Administración Nacional los pone en la suya.
+    { '¿A qué iglesia pertenecés?': 'Salto', Nombre: 'Rosa', Apellidos: 'Norteña', 'Fecha de nacimiento': '08/08/1979', Sexo: 'Mujer', Barrio: 'Centro', '¿Estás bautizado/a?': 'Sí', '¿Tenés hijos menores de 18 años?': 'Sí', 'Hijo/a 1: nombre': 'Tobías', 'Hijo/a 1: apellidos': 'Norteño', 'Hijo/a 1: fecha de nacimiento': '01/02/2012', 'Hijo/a 1: sexo': 'Varón', [YA(1)]: 'Sí', Autorización: ACEPTO },
+    { '¿A qué iglesia pertenecés?': 'Iglesia sin cargar', Nombre: 'Elsa', Apellidos: 'Lejana', 'Fecha de nacimiento': '08/08/1969', Sexo: 'Mujer', Barrio: 'Centro', '¿Estás bautizado/a?': 'No', '¿Tenés hijos menores de 18 años?': 'No', Autorización: ACEPTO }
   ]
   const unknown = rows.flatMap(r => Object.keys(r)).filter(k => !titles.includes(k))
   if (unknown.length) throw new Error(`Preguntas que el formulario ya no tiene: ${[...new Set(unknown)].join(', ')}`)
@@ -53,7 +57,9 @@ if (process.argv[1].endsWith('censo.mjs')) await run('Digitalización: del formu
   const form = buildForm()
   const go = title => form.items.find(i => i.title === title).choices.map(c => c.page?.item.title)
   check(form.published && form.logs.join().includes('https://forms/ver'), 'el programa crea el formulario, lo publica y muestra el enlace')
-  check(go('¿Estás bautizado/a?').join() === 'Tu bautismo,Tu familia' && go('¿Querés anotar a tus hijos menores de 18 años?').join() === 'Tus hijos,Para terminar', 'las partes que no corresponden se saltean')
+  check(go('¿Estás bautizado/a?').join() === 'Tu bautismo,Tu familia' && go('¿Tenés hijos menores de 18 años?').join() === 'Hijo/a 1,Para terminar' && go('Además de tu hijo/a 7, ¿tenés otro menor de 18 años para anotar?').join() === 'Hijo/a 8,Para terminar', 'las partes que no corresponden se saltean')
+
+  check(form.items.filter(i => /^Hijo\/a \d: /.test(i.title)).every(i => i.required) && form.items[1].title === '¿A qué iglesia pertenecés?', 'primero pregunta la iglesia, y los datos de los hijos son obligatorios')
 
   const page = await (await browser.newContext(phone)).newPage()
   page.setDefaultTimeout(10000)
@@ -88,4 +94,21 @@ if (process.argv[1].endsWith('censo.mjs')) await run('Digitalización: del formu
   await page.keyboard.press('Escape')
   const again = await load()
   check(/0 se agregan/.test(again) && !/familia|completan/.test(again), `importar de nuevo no repite nada: ${again}`)
+
+  // La Administración Nacional importa la planilla entera y cada uno va a su iglesia.
+  const national = await (await browser.newContext(phone)).newPage()
+  national.setDefaultTimeout(10000)
+  watch(national)
+  await openDemo(national, /Administración Nacional/)
+  await national.evaluate(() => { location.hash = '#/personas' })
+  await national.getByRole('button', { name: /Importar del formulario/ }).click()
+  await national.locator('.people-import-file input').setInputFiles(file)
+  await national.locator('.people-import-list').waitFor()
+  await national.screenshot({ path: `${shots}censo-nacional.png` })
+  const list = await national.locator('.people-import-list').innerText()
+  check(/Agregar 8 personas/.test(await national.locator('.people-import-actions').innerText()) && /Salto · /.test(list), 'la Administración Nacional ve a todos, cada uno con su iglesia')
+  check(/«Iglesia sin cargar» no está cargada/.test(list) && /no aparece/.test(list), 'avisa si falta la iglesia, o si un hijo "ya anotado" no aparece')
+  await national.getByRole('button', { name: /Agregar 8 personas/ }).click()
+  await national.locator('.people-import-done').waitFor()
+  check(/8 personas.*2 familias/.test(await national.locator('.people-import-done').innerText()), 'guarda a los 8 y arma las 2 familias')
 })

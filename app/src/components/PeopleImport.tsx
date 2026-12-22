@@ -7,7 +7,7 @@ type Save = (collection: string, row: Row) => Promise<any>
 type Status = 'nueva' | 'completa' | 'repetida' | 'sin-permiso' | 'incompleta'
 // key: identifica a la persona mientras se importa · existing: su ficha, si ya estaba en el Portal ·
 // family: a quién se une (la fila de su papá o mamá, o el nombre de su esposo/a).
-type Candidate = { key: string; person: Row; existing?: Row; same?: string; cell: string; groupId: string; status: Status; reason: string; parent?: string; spouse?: string }
+type Candidate = { key: string; person: Row; existing?: Row; same?: string; cell: string; groupId: string; status: Status; reason: string; church?: string; parent?: string; spouse?: string }
 
 const STATUS_TEXT: Record<Status, string> = {
   nueva: 'Se agrega',
@@ -59,9 +59,13 @@ function missingData(existing: Row, person: Row) {
   return Object.fromEntries(keys.map(key => [key, person[key]]))
 }
 
+// "Congregación Maldonado" y "IEANJESÚS Maldonado" son la misma; "Maldonado Nuevo" es otra.
+const churchKey = (value: unknown) => words(value).filter(w => !['congregacion', 'iglesia', 'ieanjesus', 'lugar', 'predicacion', 'de', 'demo'].includes(w)).join(' ')
+
 const isYes = (value = '') => /^s[ií]/i.test(value.trim())
 
-// Lee las respuestas del formulario de Google y las convierte en fichas de Personas de la congregación.
+// Lee las respuestas del formulario de Google y las convierte en fichas de Personas. El formulario es de todo el país:
+// una congregación (scope) toma solo las suyas; la Administración Nacional pone cada una en su iglesia.
 function readResponses(rows: string[][], state: State, scope: string) {
   if (rows.length < 2) throw new Error('La planilla no tiene respuestas: solo encontré la fila de títulos.')
   const headers = rows[0].map(normalizeText)
@@ -86,26 +90,32 @@ function readResponses(rows: string[][], state: State, scope: string) {
     marital: pick(h => h.includes('estado civil')),
     committee: pick(h => h.includes('comite')),
     help: pick(h => h.includes('ayudar') || h.includes('servir')),
+    church: pick(h => /iglesia|congregacion/.test(h) && !/acepto|autoriz|consent/.test(h)),
     spouse: pickRelative(h => h.includes('espos')),
     consent: pick(h => /acepto|autoriz|consent/.test(h))
   }
   if (col.name < 0) throw new Error('No encontré la columna "Nombre". ¿Es la hoja de respuestas del formulario?')
   const get = (values: string[], index: number) => (index >= 0 ? values[index] || '' : '').trim()
-  const existing = (state.people || []).filter(p => p.churchId === scope)
+  if (!scope && col.church < 0) throw new Error('La planilla no dice de qué iglesia es cada persona. Importala desde el espacio de esa congregación.')
+  const churches = new Map((state.churches || []).map(c => [churchKey(c.name), c]))
+  const churchOf = (values: string[]) => (col.church < 0 ? scope : churches.get(churchKey(get(values, col.church)))?.id || '')
+  const answered = rows.slice(1).map((values, i) => ({ values, key: `fila-${i + 2}`, churchId: churchOf(values) })).filter(r => !scope || r.churchId === scope)
+  if (!answered.length) throw new Error('En la planilla no hay respuestas de esta congregación.')
   const cells = (state.groups || []).filter(g => g.kind === 'Célula' && g.churchId === scope)
   const children = Array.from({ length: 10 }, (_, i) => {
     const mine = (h: string) => new RegExp(`hij[oa][^0-9]*\\b${i + 1}\\b`).test(h)
-    return { name: pickRelative(h => mine(h) && h.includes('nombre')), surname: pickRelative(h => mine(h) && h.includes('apellido') && !h.includes('nombre')), birthday: pickRelative(h => mine(h) && h.includes('nacimiento')), gender: pickRelative(h => mine(h) && /sexo|genero/.test(h)) }
+    return { name: pickRelative(h => mine(h) && h.includes('nombre')), surname: pickRelative(h => mine(h) && h.includes('apellido') && !h.includes('nombre')), birthday: pickRelative(h => mine(h) && h.includes('nacimiento')), already: pickRelative(h => mine(h) && /lleno|anoto/.test(h)), gender: pickRelative(h => mine(h) && /sexo|genero/.test(h)) }
   }).filter(c => c.name >= 0)
   const accepted: Row[] = []
   // Decide qué hacer con una persona: agregarla, completar su ficha o avisar que ya estaba.
   const place = (person: Row, key: string, extra: Partial<Candidate>): Candidate => {
     const base = { key, person, cell: '', groupId: '', reason: '', ...extra }
+    if (!person.churchId) return { ...base, status: 'incompleta', reason: `La iglesia «${extra.church || 'sin elegir'}» no está cargada en el Portal` }
     if (!person.name) return { ...base, status: 'incompleta', reason: 'Sin nombre' }
     if (person.dataConsent === 'No') return { ...base, status: 'sin-permiso', reason: 'No marcó la autorización' }
-    const twin = samePerson(accepted, person)
+    const twin = samePerson(accepted.filter(p => p.churchId === person.churchId), person)
     if (twin) return { ...base, same: twin.importKey, status: 'repetida', reason: `Igual a ${label(twin)}` }
-    const found = samePerson(existing, person)
+    const found = samePerson((state.people || []).filter(p => p.churchId === person.churchId), person)
     if (found) {
       const fill = missingData(found, person)
       const many = Object.keys(fill).filter(k => !['baptismPrecision', 'dataConsent'].includes(k)).length
@@ -114,7 +124,9 @@ function readResponses(rows: string[][], state: State, scope: string) {
     accepted.push({ ...person, importKey: key })
     return { ...base, status: 'nueva' }
   }
-  const candidates: Candidate[] = rows.slice(1).flatMap((values, i) => {
+  // Los hijos que "ya anotó otra persona" se miran al final, cuando ya están todos los demás.
+  const later: Array<() => void> = []
+  const groups = answered.map(({ values, key, churchId }) => {
     const baptized = isYes(get(values, col.baptized)) ? 'Sí' : get(values, col.baptized) ? 'No' : ''
     const exact = parseDate(get(values, col.baptismDate))
     const year = parseYear(get(values, col.baptismYear))
@@ -128,7 +140,7 @@ function readResponses(rows: string[][], state: State, scope: string) {
     const stamp = get(values, col.stamp)
     const person: Row = {
       id: '',
-      churchId: scope,
+      churchId,
       name: get(values, col.name),
       surname: get(values, col.surname),
       phone: get(values, col.phone),
@@ -146,31 +158,40 @@ function readResponses(rows: string[][], state: State, scope: string) {
       dataConsent: col.consent < 0 ? '' : get(values, col.consent) && !/^no/i.test(get(values, col.consent)) ? 'Sí' : 'No',
       notes: [
         `Cargado desde el formulario de Google${stamp ? ` (${stamp})` : ''}.`,
-        get(values, col.help) ? `Le gustaría ayudar en: ${get(values, col.help).slice(0, 500)}.` : '',
+        get(values, col.help) ? `Le gustaría servir en: ${get(values, col.help).slice(0, 500)}.` : '',
         !noCell && !group ? `Célula: ${cellText}.` : ''
       ].filter(Boolean).join(' ')
     }
-    const key = `fila-${i + 2}`
+    const church = get(values, col.church)
     const spouse = get(values, col.spouse)
-    const adult = place(person, key, { cell: noCell ? '' : group?.name || cellText, groupId: group?.id || '', spouse })
+    const adult = place(person, key, { cell: noCell ? '' : group?.name || cellText, groupId: group?.id || '', spouse, church })
     if (adult.status === 'incompleta' || adult.status === 'sin-permiso') return [adult]
-    return [adult, ...children.flatMap((c, n) => {
+    const family = [adult]
+    children.forEach((c, n) => {
       const full = get(values, c.name)
-      if (!full) return []
+      if (!full) return
       const childGender = normalizeText(get(values, c.gender))
-      return [place({
-        id: '', churchId: scope, ...(c.surname < 0 ? splitName(full, [person.surname, spouse.split(/\s+/).slice(1).join(' ')].filter(Boolean)) : { name: full, surname: get(values, c.surname) || person.surname }),
+      const said = isYes(get(values, c.already))
+      const add = () => {
+        const child = place({
+        id: '', churchId, ...(c.surname < 0 ? splitName(full, [person.surname, spouse.split(/\s+/).slice(1).join(' ')].filter(Boolean)) : { name: full, surname: get(values, c.surname) || person.surname }),
         birthday: parseDate(get(values, c.birthday)),
         gender: /varon|hombre|masculino/.test(childGender) ? 'Masculino' : /mujer|femenino/.test(childGender) ? 'Femenino' : '',
         status: person.status, neighborhood: person.neighborhood, address: person.address, dataConsent: person.dataConsent,
         notes: `Cargado desde el formulario de Google. Datos autorizados por ${label(person)}.`
-      }, `${key}-hijo-${n + 1}`, { parent: key })]
-    })]
+      }, `${key}-hijo-${n + 1}`, { parent: key, church })
+        family.push(said && child.status === 'nueva' ? { ...child, reason: 'Dijo que ya estaba anotado, pero no aparece' } : child)
+      }
+      if (said) later.push(add)
+      else add()
+    })
+    return family
   })
-  return candidates
+  later.forEach(add => add())
+  return groups.flat()
 }
 
-type FamilyPlan = { familyId: string; name: string; zone: string; address: string; members: Array<{ key: string; row?: Row; role: string }> }
+type FamilyPlan = { familyId: string; name: string; churchId: string; zone: string; address: string; members: Array<{ key: string; row?: Row; role: string }> }
 
 // Arma las familias: quien contestó, su esposo/a (si está en la planilla o en el Portal) y sus hijos.
 function planFamilies(candidates: Candidate[], state: State): FamilyPlan[] {
@@ -186,7 +207,7 @@ function planFamilies(candidates: Candidate[], state: State): FamilyPlan[] {
   for (const adult of usable.filter(c => !c.parent)) {
     const self = real(adult)!
     const kids = usable.filter(c => c.parent === adult.key).map(c => real(c)!)
-    let partner = adult.spouse ? people.find(c => c !== self && matches(adult.spouse!, c.person)) : undefined
+    let partner = adult.spouse ? people.find(c => c !== self && c.person.churchId === self.person.churchId && matches(adult.spouse!, c.person)) : undefined
     if (!partner && adult.spouse) {
       const row = (state.people || []).find(p => p.churchId === self.person.churchId && p.id !== self.existing?.id && matches(adult.spouse!, p))
       if (row) partner = { key: `ya-${row.id}`, person: row, existing: row, cell: '', groupId: '', status: 'repetida', reason: '' }
@@ -205,7 +226,7 @@ function planFamilies(candidates: Candidate[], state: State): FamilyPlan[] {
     return {
       familyId: all.map(c => c.existing?.familyId).find(Boolean) || '',
       name: `Familia ${[...new Set([...parents].map(p => String(p.person.surname || '').split(/\s+/)[0]).filter(Boolean))].join(' ') || label(first)}`,
-      zone: first.neighborhood || '', address: first.address || '',
+      churchId: first.churchId, zone: first.neighborhood || '', address: first.address || '',
       members: all.map(c => ({ key: c.key, row: c.existing, role: role(c) })),
       done: all.every(c => c.existing?.familyId)
     }
@@ -222,11 +243,12 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
   const [candidates, setCandidates] = useState<Candidate[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState('')
   const [done, setDone] = useState('')
   const [createCells, setCreateCells] = useState(true)
   const fresh = (candidates || []).filter(c => c.status === 'nueva')
   const missingCells = useMemo(
-    () => [...new Set(fresh.filter(c => c.cell && !c.groupId).map(c => c.cell))],
+    () => (scope ? [...new Set(fresh.filter(c => c.cell && !c.groupId).map(c => c.cell))] : []),
     [candidates]
   )
   const updates = (candidates || []).filter(c => c.status === 'completa')
@@ -263,8 +285,9 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
       }
       const members = new Map<string, string[]>()
       const savedPeople = new Map<string, Row>()
-      let added = 0
+      let added = 0, step = 0
       for (const candidate of [...fresh, ...updates]) {
+        setProgress(`Guardando ${++step} de ${fresh.length + updates.length}…`)
         const groupId = candidate.groupId || cellIds.get(candidate.cell) || ''
         const notes = groupId ? String(candidate.person.notes || '').replace(` Célula: ${candidate.cell}.`, '') : candidate.person.notes
         const saved = await save('people', { ...candidate.person, notes })
@@ -274,12 +297,14 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
         if (groupId && saved?.id && !already) members.set(groupId, [...(members.get(groupId) || []), saved.id])
       }
       // Las familias, cuando ya están todas las personas.
+      step = 0
       for (const plan of families) {
+        setProgress(`Armando familias: ${++step} de ${families.length}…`)
         const people = plan.members.map(m => ({ role: m.role, row: savedPeople.get(m.key) || m.row })).filter((m): m is { role: string; row: Row } => Boolean(m.row?.id))
         const old = (state.families || []).find(f => f.id === plan.familyId)
         const listed = new Set((old?.members || []).map((m: any) => m.personId))
         const family = await save('families', {
-          ...(old || { id: '', name: plan.name, churchId: scope, zone: plan.zone || 'Sin barrio', address: plan.address, notes: 'Creada al importar el formulario.' }),
+          ...(old || { id: '', name: plan.name, churchId: plan.churchId, zone: plan.zone || 'Sin barrio', address: plan.address, notes: 'Creada al importar el formulario.' }),
           members: [...(old?.members || []), ...people.filter(m => !listed.has(m.row.id)).map(m => ({ personId: m.row.id, role: m.role }))]
         })
         for (const { row, role } of people) if (!row.familyId) await save('people', { ...row, familyId: family.id, familyRole: row.familyRole || role })
@@ -293,6 +318,7 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
       setError(`Se cortó la importación: ${(e as Error).message}. Las personas que ya entraron quedan guardadas; podés volver a importar el mismo archivo y no se repiten.`)
     } finally {
       setBusy(false)
+      setProgress('')
     }
   }
 
@@ -354,6 +380,7 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
                   <div>
                     <strong>{label(c.person) === '—' ? c.key.replace('fila-', 'Fila ') : label(c.person)}</strong>
                     <small>
+                      {!scope && c.church ? `${c.church} · ` : ''}
                       {c.person.status === 'Persona vinculada' ? 'De la iglesia' : 'Visita'}
                       {c.person.baptized === 'Sí' ? ` · Bautizado/a${c.person.baptism ? ` (${c.person.baptismPrecision === 'Solo año' ? c.person.baptism.slice(0, 4) : c.person.baptism.split('-').reverse().join('/')})` : ''}` : ''}
                       {c.cell ? ` · ${/^c[eé]lula/i.test(c.cell) ? c.cell : `Célula ${c.cell}`}` : ''}
@@ -374,7 +401,7 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
             <div className="people-import-actions">
               <button type="button" className="secondary-action" disabled={busy} onClick={() => setCandidates(null)}>Elegir otro archivo</button>
               <button type="button" className="primary-action" disabled={busy || !(fresh.length || updates.length || families.length)} onClick={() => void importAll()}>
-                {busy ? 'Guardando…' : fresh.length ? `Agregar ${fresh.length} ${fresh.length === 1 ? 'persona' : 'personas'}` : updates.length || families.length ? 'Guardar los cambios' : 'No hay nada nuevo'}
+                {busy ? progress || 'Guardando…' : fresh.length ? `Agregar ${fresh.length} ${fresh.length === 1 ? 'persona' : 'personas'}` : updates.length || families.length ? 'Guardar los cambios' : 'No hay nada nuevo'}
               </button>
             </div>
           </>

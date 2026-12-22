@@ -13,16 +13,18 @@
 // enlace". Para importar, descargala como CSV.
 
 var NOMBRE = 'Digitalización IEANJESÚS Uruguay'
-var IGLESIA = 'Congregación Maldonado'
-var CELULAS = ['Barrio Hipódromo', 'La Milagrosa', 'Cerro Pelado', 'Centro', 'Cuñetti', 'Ciudad de Rocha', 'Maldonado Nuevo', 'Barrio Norte']
-var COMITES = ['Damas Dorcas', 'Caballeros', 'Jóvenes', 'Escuela Dominical', 'Obra Social', 'Misiones', 'Música', 'Comunicaciones', 'Junta Local']
-var HIJOS = 5
+// Todas las iglesias y lugares de predicación, uno por renglón, como se llaman en el Portal.
+var IGLESIAS = [
+]
+var AREAS = ['Escuela Dominical', 'Jóvenes', 'Damas Dorcas', 'Caballeros', 'Obra Social', 'Misiones', 'Música', 'Comunicaciones']
+var HIJOS = 8
 var PRIVACIDAD = 'https://ieanjesusuy.github.io/portal-ieanjesus/privacidad.html'
 
 function crearFormulario() {
+  if (!IGLESIAS.length) throw new Error('Falta la lista de iglesias, arriba, en IGLESIAS.')
   var form = FormApp.create(NOMBRE)
-  form.setDescription(IGLESIA + '\n\n¡Dios te bendiga! Queremos conocerte y acompañarte mejor. Lleva unos 3 minutos.\n\n' +
-    'Cada persona de 18 años o más completa el suyo. A los menores los anota su papá, su mamá o quien los tiene a cargo, en la parte "Tus hijos".')
+  form.setDescription('¡Dios te bendiga! Queremos conocerte y acompañarte mejor. Lleva unos 3 minutos.\n\n' +
+    'Cada persona de 18 años o más completa el suyo. Si tenés hijos menores de 18 años, anotalos a todos acá mismo.')
   form.setCollectEmail(false)
   form.setLimitOneResponsePerUser(false)
   form.setAllowResponseEdits(false)
@@ -32,6 +34,7 @@ function crearFormulario() {
 
   // 1 · Tus datos
   form.addSectionHeaderItem().setTitle('Tus datos')
+  form.addListItem().setTitle('¿A qué iglesia pertenecés?').setChoiceValues(IGLESIAS).setRequired(true)
   form.addTextItem().setTitle('Nombre').setRequired(true)
   form.addTextItem().setTitle('Apellidos').setRequired(true)
   form.addTextItem().setTitle('Celular').setHelpText('Ej. 099 123 456. Si no tenés, dejalo vacío.')
@@ -39,7 +42,6 @@ function crearFormulario() {
   form.addMultipleChoiceItem().setTitle('Sexo').setChoiceValues(['Hombre', 'Mujer']).setRequired(true)
   form.addTextItem().setTitle('Barrio').setRequired(true)
   form.addTextItem().setTitle('Dirección').setHelpText('Opcional. Calle y número, por si te queremos visitar.')
-  form.addListItem().setTitle('¿A qué célula vas?').setChoiceValues(CELULAS.concat(['Ninguna todavía'])).setRequired(true)
   var bautizado = form.addMultipleChoiceItem().setTitle('¿Estás bautizado/a?').setRequired(true)
 
   // 2 · Bautismo (solo quien contestó que sí)
@@ -53,22 +55,25 @@ function crearFormulario() {
   form.addMultipleChoiceItem().setTitle('Estado civil').setChoiceValues(['Soltero/a', 'Casado/a', 'En pareja', 'Divorciado/a', 'Viudo/a'])
   form.addTextItem().setTitle('Nombre y apellido de tu esposo/a')
     .setHelpText('Solo si también viene a la iglesia. Sirve para unirlos como familia; tiene que completar su propio formulario.')
-  var tieneHijos = form.addMultipleChoiceItem().setTitle('¿Querés anotar a tus hijos menores de 18 años?')
-    .setHelpText('Si el papá o la mamá ya los anotó, elegí "No".').setRequired(true)
+  var tieneHijos = form.addMultipleChoiceItem().setTitle('¿Tenés hijos menores de 18 años?')
+    .setHelpText('Si tenés, en la próxima parte los anotás a todos, uno por uno.').setRequired(true)
 
-  // 4 · Hijos (solo quien contestó que sí)
-  var paginaHijos = form.addPageBreakItem().setTitle('Tus hijos').setHelpText('Completá los que necesites y dejá los demás vacíos.')
+  // 4 · Hijos: una página para cada uno, y al final pregunta si hay otro. Así todo puede ser obligatorio.
+  var paginasHijos = [], otroHijo = []
   for (var i = 1; i <= HIJOS; i++) {
-    form.addTextItem().setTitle('Hijo/a ' + i + ': nombre').setRequired(i === 1)
-    form.addTextItem().setTitle('Hijo/a ' + i + ': apellidos').setHelpText('Si lo dejás vacío, usamos el tuyo.')
-    form.addDateItem().setTitle('Hijo/a ' + i + ': fecha de nacimiento')
-    form.addMultipleChoiceItem().setTitle('Hijo/a ' + i + ': sexo').setChoiceValues(['Varón', 'Mujer'])
+    paginasHijos.push(form.addPageBreakItem().setTitle('Hijo/a ' + i))
+    form.addTextItem().setTitle('Hijo/a ' + i + ': nombre').setRequired(true)
+    form.addTextItem().setTitle('Hijo/a ' + i + ': apellidos').setRequired(true)
+    form.addDateItem().setTitle('Hijo/a ' + i + ': fecha de nacimiento').setHelpText('Fijate bien en el año.').setRequired(true)
+    form.addMultipleChoiceItem().setTitle('Hijo/a ' + i + ': sexo').setChoiceValues(['Varón', 'Mujer']).setRequired(true)
+    form.addMultipleChoiceItem().setTitle('Hijo/a ' + i + ': ¿ya llenó este formulario o ya lo anotó otra persona?')
+      .setHelpText('Por ejemplo, si ya lo anotó el papá o la mamá. Es para no repetirlo.').setChoiceValues(['No', 'Sí']).setRequired(true)
+    if (i < HIJOS) otroHijo.push(form.addMultipleChoiceItem().setTitle('Además de tu hijo/a ' + i + ', ¿tenés otro menor de 18 años para anotar?').setRequired(true))
   }
 
   // 5 · Servicio y autorización
   var paginaFinal = form.addPageBreakItem().setTitle('Para terminar')
-  form.addCheckboxItem().setTitle('¿Estás en algún comité?').setHelpText('Opcional. Podés marcar más de uno.').setChoiceValues(COMITES)
-  form.addParagraphTextItem().setTitle('¿En qué te gustaría ayudar?').setHelpText('Opcional. Ej. cocinar, tocar la guitarra, manejar, enseñar a los niños.')
+  form.addCheckboxItem().setTitle('Área en la que te gustaría servir').setHelpText('Podés marcar más de una.').setChoiceValues(AREAS)
   form.addCheckboxItem().setTitle('Autorización')
     .setHelpText('La iglesia usa estos datos solo para acompañarte, contactarte y organizar sus actividades. No se publican ni se venden. ' +
       'Podés pedir verlos, corregirlos o borrarlos cuando quieras hablando con tu pastor. Más información: ' + PRIVACIDAD)
@@ -77,10 +82,11 @@ function crearFormulario() {
 
   // Quien contesta "No" se saltea esa parte.
   bautizado.setChoices([bautizado.createChoice('Sí', paginaBautismo), bautizado.createChoice('No', paginaFamilia)])
-  tieneHijos.setChoices([tieneHijos.createChoice('Sí', paginaHijos), tieneHijos.createChoice('No', paginaFinal)])
+  tieneHijos.setChoices([tieneHijos.createChoice('Sí', paginasHijos[0]), tieneHijos.createChoice('No', paginaFinal)])
+  otroHijo.forEach(function (p, n) { p.setChoices([p.createChoice('Sí', paginasHijos[n + 1]), p.createChoice('No', paginaFinal)]) })
 
   // La hoja donde caen las respuestas, con las fechas como se escriben en Uruguay.
-  var hoja = SpreadsheetApp.create('Respuestas · ' + NOMBRE + ' · ' + IGLESIA)
+  var hoja = SpreadsheetApp.create('Respuestas · ' + NOMBRE)
   try { hoja.setSpreadsheetLocale('es_UY') } catch (e) { hoja.setSpreadsheetLocale('es_ES') }
   hoja.setSpreadsheetTimeZone('America/Montevideo')
   form.setDestination(FormApp.DestinationType.SPREADSHEET, hoja.getId())

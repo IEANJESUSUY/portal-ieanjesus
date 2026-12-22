@@ -6587,7 +6587,8 @@ export default function CRM({
     publishAlerts(`${currentUser.username}:${currentWorkspace.id}:${currentWorkspace.role || ''}`, alerts)
   }, [state, currentUser?.username, currentWorkspace?.id, currentWorkspace?.role, alertTick])
 
-  async function save(collection: string, record: Row) {
+  // fromForm: la importación del formulario nacional, la única que puede cargar fichas de cualquier iglesia.
+  async function save(collection: string, record: Row, fromForm = false) {
     if (!state) throw new Error('La base local todavía no está disponible.')
     const recordToSave = { ...record }
     // Regla 1.4: Asignar el churchId del espacio activo al crear el registro
@@ -6635,7 +6636,7 @@ export default function CRM({
         'people', 'families', 'transactions', 'serviceSchedules', 'groups', 'cellReports',
         'localActivities', 'localMoney', 'committeeReports', 'designRequests', 'socialMetrics', 'committeeMembers', 'attendance'
       ])
-      if (localCollections.has(collection)) {
+      if (localCollections.has(collection) && !(fromForm && ['people', 'families'].includes(collection) && recordToSave.churchId)) {
         throw new Error('Este dato se administra desde el espacio de la congregación correspondiente.')
       }
       if (collection === 'churches' && recordToSave.id) {
@@ -7022,7 +7023,7 @@ export default function CRM({
             query={query}
             edit={(c, r) => setEditor({ collection: c, row: r })}
             onOpenMatcher={() => setMatcherOpen(true)}
-            onImport={collection === 'people' && wsType === 'church' && activeScope ? () => setImportOpen(true) : undefined}
+            onImport={collection === 'people' && ((wsType === 'church' && activeScope) || wsType === 'national_admin') ? () => setImportOpen(true) : undefined}
             committeeKey={wsType === 'national_committee' ? currentWorkspace?.committeeKey : undefined}
             readOnly={wsType === 'national_admin' && (collection === 'churches' || [
               'people', 'families', 'transactions', 'events', 'serviceSchedules', 'groups', 'cellReports',
@@ -7093,12 +7094,12 @@ export default function CRM({
       )}
       </div>
 
-      {importOpen && activeScope && (
+      {importOpen && (
         <PeopleImport
           state={state}
-          scope={activeScope}
+          scope={wsType === 'national_admin' ? '' : activeScope}
           churchName={currentWorkspace?.name || 'la congregación'}
-          save={save}
+          save={(collection, row) => save(collection, row, true)}
           onClose={() => setImportOpen(false)}
         />
       )}
