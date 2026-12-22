@@ -184,13 +184,15 @@ export function weekOf(iso: string) {
   return { weekStart, weekEnd: date.toLocaleDateString('sv-SE') }
 }
 
-export const blankReport = (data: CommitteeReportData, previous: Partial<Row> = {}): Row => data.saved || {
+export const blankReport = (data: CommitteeReportData, previous: Partial<Row> = {}): Row => data.saved ? { ...data.saved, cover: data.saved.cover || previous.cover || '' } : {
   id: '', churchId: data.church?.id || '', committeeKey: data.committeeKey, reportType: data.period.kind, month: data.period.key,
   from: data.period.from, to: data.period.to, status: 'Borrador', name: `Informe ${data.period.title} · ${localCommitteeName(data.committeeKey)}`,
   place: data.church?.city || '', pastor: data.church?.pastor || '', members: previous.members || [], cover: previous.cover || '', checks: {}, metrics: {}, facts: {}, included: [], notes: ''
 }
 
 // Integrantes y foto del comité del último informe guardado: no se vuelven a cargar todos los meses.
-export const lastReport = (state: State, churchId: string, committeeKey: string) =>
-  [...(state.committeeReports || [])].filter(r => r.churchId === churchId && r.committeeKey === committeeKey && (r.members?.length || r.cover))
-    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0] || {}
+export const lastReport = (state: State, churchId: string, committeeKey: string) => {
+  const reports = (state.committeeReports || []).filter(r => r.churchId === churchId && r.committeeKey === committeeKey)
+    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
+  return { members: reports.find(r => r.members?.length)?.members, cover: reports.find(r => r.cover)?.cover }
+}

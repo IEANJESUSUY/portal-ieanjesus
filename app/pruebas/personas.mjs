@@ -37,7 +37,7 @@ await run('Personas: filtros, orden e importación', async ({ browser, check, wa
   await page.locator('.people-import-file input').setInputFiles({ name: 'respuestas.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
   await page.locator('.people-import-list').waitFor()
   const summary = (await page.locator('.people-import-summary').innerText()).replace(/\s+/g, ' ')
-  check(summary.includes('3 se agregan') && summary.includes('2 ya estaban') && summary.includes('1 no autorizaron'), `vista previa: ${summary}`)
+  check(summary.includes('3 se agregan') && summary.includes('1 se completan') && summary.includes('1 ya estaban') && summary.includes('1 no autorizaron'), `vista previa: ${summary}`)
   await page.screenshot({ path: `${shots}/importar.png`, fullPage: true })
   await page.getByRole('button', { name: /Agregar 3 personas/ }).click()
   await page.locator('.people-import-done').waitFor()

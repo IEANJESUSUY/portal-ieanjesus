@@ -37,8 +37,8 @@ export function buildSlides(data: CommitteeReportData, report: Row): Slide[] {
   const city = report.place || data.church?.city || data.church?.name || ''
   const ordinal = ['Primer', 'Segundo', 'Tercer'][Number(data.period.key.slice(-1)) - 1]
   const members: Array<{ name: string; role: string }> = report.members || []
-  const allPhotos = [...data.highlights, ...data.meetings, ...data.visits].flatMap(i => i.photos)
-  const cover = report.cover || allPhotos[0]
+  // La portada es siempre la foto del comité. Si todavía no está, va sin foto: nunca una de las actividades.
+  const cover = report.cover
   const slides: Slide[] = []
   const add = (node: ReactNode, full = false) => slides.push({ node, full })
 

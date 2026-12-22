@@ -108,6 +108,13 @@ function PeriodReport({ state, churchId, committeeKey, save, onExit, pastor, per
       )}
 
       <fieldset className="lp-locked" disabled={locked}>
+        {period.kind === 'quarterly' && (
+          <div className="qm-card">
+            <h3>Foto de portada</h3>
+            <p className="qm-hint">{report.cover ? 'Queda guardada para los próximos informes. Las demás fotos salen de cada actividad.' : `Una foto de los hermanos ${junta ? 'de la junta' : 'del comité'}, todos juntos. Se pone una sola vez.`}</p>
+            <PhotosField photos={report.cover ? [report.cover] : []} max={1} label={junta ? 'Poner la foto de la junta' : 'Poner la foto del comité'} onChange={photos => change({ cover: photos[0] || '' })} onError={setError} />
+          </div>
+        )}
         <div className="qm-card">
           <h3>Actividades <span>{plural(data.items.length, 'cargada', 'cargadas')}</span></h3>
           {data.items.length ? <ul className="lp-list">{data.items.map(itemRow)}</ul> : <p className="qm-hint">Todavía no hay actividades en este período.</p>}
@@ -200,7 +207,6 @@ function PeriodReport({ state, churchId, committeeKey, save, onExit, pastor, per
             </div>
           ))}
           <button type="button" className="qm-secondary" onClick={() => change({ members: [...members, { name: '', role: MEMBER_ROLES[Math.min(members.length, MEMBER_ROLES.length - 1)] }] })}><Plus size={18} /> Agregar integrante</button>
-          {period.kind === 'quarterly' && <PhotosField photos={report.cover ? [report.cover] : []} max={1} label="Foto del comité para la portada" onChange={photos => change({ cover: photos[0] || '' })} onError={setError} />}
         </details>
       </fieldset>
 

@@ -1,0 +1,93 @@
+// CENSO DE LA IGLESIA · crea el formulario de Google solo, con todas las preguntas y la hoja de respuestas.
+//
+// Cómo se usa (una sola vez, con la cuenta de Google de la iglesia):
+//   1. Entrá a https://script.google.com y tocá "Nuevo proyecto".
+//   2. Borrá lo que aparece, pegá TODO este archivo y tocá el disquete (Guardar).
+//   3. Arriba, elegí la función "crearCenso" y tocá "Ejecutar". Google pide permiso: aceptá.
+//   4. Abajo, en "Registro de ejecución", aparecen el enlace para mandar por WhatsApp y el de la hoja.
+//
+// Las respuestas se pasan al Portal con Personas → Importar del formulario. El Portal reconoce cada
+// columna por el texto de la pregunta: si cambiás alguna, dejá las palabras principales.
+//
+// La hoja de respuestas tiene teléfonos y datos de niños: NO la compartas con "cualquier persona con el
+// enlace". Para importar, descargala como CSV.
+
+var IGLESIA = 'IEANJESÚS Maldonado'
+var CELULAS = ['Barrio Hipódromo', 'La Milagrosa', 'Cerro Pelado', 'Centro', 'Cuñetti', 'Ciudad de Rocha', 'Maldonado Nuevo', 'Barrio Norte']
+var COMITES = ['Damas Dorcas', 'Caballeros', 'Jóvenes', 'Escuela Dominical', 'Obra Social', 'Misiones', 'Música', 'Comunicaciones', 'Junta Local']
+var HIJOS = 5
+var PRIVACIDAD = 'https://ieanjesusuy.github.io/portal-ieanjesus/privacidad.html'
+
+function crearCenso() {
+  var form = FormApp.create('Censo de la iglesia · ' + IGLESIA)
+  form.setDescription('¡Dios te bendiga! Queremos conocerte y acompañarte mejor. Lleva unos 3 minutos.\n\n' +
+    'Cada persona de 18 años o más completa el suyo. A los menores los anota su papá, su mamá o quien los tiene a cargo, en la parte "Tus hijos".')
+  form.setCollectEmail(false)
+  form.setLimitOneResponsePerUser(false)
+  form.setAllowResponseEdits(false)
+  form.setShowLinkToRespondAgain(true)
+  form.setProgressBar(true)
+  form.setConfirmationMessage('¡Gracias! Ya tenemos tus datos. Si en tu casa hay otra persona de 18 años o más, puede completar el suyo desde el mismo enlace. Dios te bendiga.')
+
+  // 1 · Tus datos
+  form.addSectionHeaderItem().setTitle('Tus datos')
+  form.addTextItem().setTitle('Nombre').setRequired(true)
+  form.addTextItem().setTitle('Apellidos').setRequired(true)
+  form.addTextItem().setTitle('Celular').setHelpText('Ej. 099 123 456. Si no tenés, dejalo vacío.')
+  form.addDateItem().setTitle('Fecha de nacimiento').setHelpText('Fijate bien en el año.').setRequired(true)
+  form.addMultipleChoiceItem().setTitle('Sexo').setChoiceValues(['Hombre', 'Mujer']).setRequired(true)
+  form.addTextItem().setTitle('Barrio').setRequired(true)
+  form.addTextItem().setTitle('Dirección').setHelpText('Opcional. Calle y número, por si te queremos visitar.')
+  form.addListItem().setTitle('¿A qué célula vas?').setChoiceValues(CELULAS.concat(['Ninguna todavía'])).setRequired(true)
+  var bautizado = form.addMultipleChoiceItem().setTitle('¿Estás bautizado/a?').setRequired(true)
+
+  // 2 · Bautismo (solo quien contestó que sí)
+  var paginaBautismo = form.addPageBreakItem().setTitle('Tu bautismo')
+  form.addTextItem().setTitle('¿En qué año te bautizaste?').setHelpText('Más o menos está bien. Ej. 2010')
+    .setValidation(FormApp.createTextValidation().setHelpText('Escribí solo el año, con cuatro números.').requireNumberBetween(1930, new Date().getFullYear()).build())
+  form.addDateItem().setTitle('Si te acordás, ¿cuál fue la fecha exacta de tu bautismo?')
+
+  // 3 · Familia
+  var paginaFamilia = form.addPageBreakItem().setTitle('Tu familia')
+  form.addMultipleChoiceItem().setTitle('Estado civil').setChoiceValues(['Soltero/a', 'Casado/a', 'En pareja', 'Divorciado/a', 'Viudo/a'])
+  form.addTextItem().setTitle('Nombre y apellido de tu esposo/a')
+    .setHelpText('Solo si también viene a la iglesia. Sirve para unirlos como familia; tiene que completar su propio formulario.')
+  var tieneHijos = form.addMultipleChoiceItem().setTitle('¿Querés anotar a tus hijos menores de 18 años?')
+    .setHelpText('Si el papá o la mamá ya los anotó, elegí "No".').setRequired(true)
+
+  // 4 · Hijos (solo quien contestó que sí)
+  var paginaHijos = form.addPageBreakItem().setTitle('Tus hijos').setHelpText('Completá los que necesites y dejá los demás vacíos.')
+  for (var i = 1; i <= HIJOS; i++) {
+    form.addTextItem().setTitle('Hijo/a ' + i + ': nombre').setRequired(i === 1)
+    form.addTextItem().setTitle('Hijo/a ' + i + ': apellidos').setHelpText('Si lo dejás vacío, usamos el tuyo.')
+    form.addDateItem().setTitle('Hijo/a ' + i + ': fecha de nacimiento')
+    form.addMultipleChoiceItem().setTitle('Hijo/a ' + i + ': sexo').setChoiceValues(['Varón', 'Mujer'])
+  }
+
+  // 5 · Servicio y autorización
+  var paginaFinal = form.addPageBreakItem().setTitle('Para terminar')
+  form.addCheckboxItem().setTitle('¿Estás en algún comité?').setHelpText('Opcional. Podés marcar más de uno.').setChoiceValues(COMITES)
+  form.addParagraphTextItem().setTitle('¿En qué te gustaría ayudar?').setHelpText('Opcional. Ej. cocinar, tocar la guitarra, manejar, enseñar a los niños.')
+  form.addCheckboxItem().setTitle('Autorización')
+    .setHelpText('La iglesia usa estos datos solo para acompañarte, contactarte y organizar sus actividades. No se publican ni se venden. ' +
+      'Podés pedir verlos, corregirlos o borrarlos cuando quieras hablando con tu pastor. Más información: ' + PRIVACIDAD)
+    .setChoiceValues(['Acepto que la iglesia guarde mis datos y los de mis hijos menores que anoté, para contactarnos y acompañarnos'])
+    .setRequired(true)
+
+  // Quien contesta "No" se saltea esa parte.
+  bautizado.setChoices([bautizado.createChoice('Sí', paginaBautismo), bautizado.createChoice('No', paginaFamilia)])
+  tieneHijos.setChoices([tieneHijos.createChoice('Sí', paginaHijos), tieneHijos.createChoice('No', paginaFinal)])
+
+  // La hoja donde caen las respuestas, con las fechas como se escriben en Uruguay.
+  var hoja = SpreadsheetApp.create('Respuestas · Censo ' + IGLESIA)
+  try { hoja.setSpreadsheetLocale('es_UY') } catch (e) { hoja.setSpreadsheetLocale('es_ES') }
+  hoja.setSpreadsheetTimeZone('America/Montevideo')
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, hoja.getId())
+
+  // En las cuentas nuevas el formulario nace sin publicar.
+  if (form.supportsAdvancedResponderPermissions && form.supportsAdvancedResponderPermissions()) form.setPublished(true)
+
+  Logger.log('LISTO. Enlace para mandar por WhatsApp:\n' + form.getPublishedUrl())
+  Logger.log('Para cambiar las preguntas:\n' + form.getEditUrl())
+  Logger.log('Hoja de respuestas (no la compartas):\n' + hoja.getUrl())
+}

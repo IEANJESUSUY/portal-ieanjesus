@@ -494,9 +494,12 @@
 .people-import-steps { display: grid; gap: 8px; margin: 0; padding-left: 22px; color: #34465f; font-size: 15px; line-height: 1.45; }
 .people-import-file {
   position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 72px; padding: 14px;
-  border: 2px dashed #9fb3d6; border-radius: 16px; background: #f5f8fd; color: var(--qm-navy); font-size: 16px; font-weight: 800; cursor: pointer;
+  border: 1.5px solid #9fb3d6; border-radius: 16px; background: #f5f8fd; color: var(--qm-navy); font-size: 16px; font-weight: 800; cursor: pointer;
 }
 .people-import-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.people-import-other summary { min-height: 44px; display: flex; align-items: center; color: #34465f; font-size: 15px; font-weight: 600; cursor: pointer; }
+.people-import-other p { margin: 0 0 10px; color: #5b6f82; font-size: 14px; line-height: 1.45; }
+.people-import-list li.completa .people-import-tag { background: #e6f6ec !important; color: #126b3a !important; }
 .people-import-summary { display: flex; flex-wrap: wrap; gap: 8px; }
 .people-import-summary span { padding: 6px 12px; border-radius: 999px; background: #eef3fb; color: var(--qm-navy); font-weight: 700; font-size: 14px; }
 .people-import-summary .ok { background: #e6f6ec; color: #126b3a; }

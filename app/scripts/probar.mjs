@@ -17,20 +17,21 @@ step(['scripts/build-web.mjs'], {
 })
 
 const tests = [
-  'recorrido', 'base-central', 'portal-local', 'portal-local-web', 'personas', 'informe', 'avisos', 'roles', 'comites-pastor',
-  'congregacion', 'nacional', 'inicio-vacio', 'app-instalable', 'seguridad', 'fotos-drive'
+  'botones 1/3', 'botones 2/3', 'botones 3/3', 'vinculo', 'recorrido', 'base-central', 'portal-local', 'portal-local-web', 'personas', 'informe', 'avisos', 'roles', 'comites-pastor',
+  'congregacion', 'nacional', 'inicio-vacio', 'censo', 'app-instalable', 'seguridad', 'fotos-drive'
 ]
 let failed = 0
-// Cada prueba usa su propio navegador, así que corren de a cuatro. Si algo no se cumple, terminan con código 1.
+// Cada prueba usa su propio navegador, así que corren de a seis. Si algo no se cumple, terminan con código 1.
 const next = async () => {
   for (let test; (test = tests.shift());) {
-    await new Promise(done => execFile(node, [`pruebas/${test}.mjs`], { cwd: app, maxBuffer: 1 << 24 }, (error, out, err) => {
+    const [name, ...args] = test.split(' ')
+    await new Promise(done => execFile(node, [`pruebas/${name}.mjs`, ...args], { cwd: app, maxBuffer: 1 << 24 }, (error, out, err) => {
       if (error) failed++
       process.stdout.write(out + (error ? err : ''))
       done()
     }))
   }
 }
-await Promise.all([next(), next(), next(), next()])
+await Promise.all(Array.from({ length: 6 }, next))
 console.log(failed ? `\n✗ ${failed} prueba(s) con problemas.` : '\n✓ Todas las pruebas pasaron.')
 process.exitCode = failed ? 1 : 0

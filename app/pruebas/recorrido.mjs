@@ -76,6 +76,7 @@ await run('Recorrido completo de una congregación', async ({ browser, check, wa
   await page.getByRole('button', { name: 'Elegir otro archivo' }).click()
 
   // Enlaces de Google mal pegados: avisos claros, en castellano
+  await page.getByText('Leer desde un enlace').click()
   const link = page.getByLabel('Enlace de la hoja de Google')
   await link.fill('https://forms.gle/abc123')
   await page.getByRole('button', { name: 'Leer hoja' }).click()
@@ -93,6 +94,7 @@ await run('Recorrido completo de una congregación', async ({ browser, check, wa
 
   // --- Pedido de un comité: responder ---
   await go(page, '/tareas')
+  await page.locator('.request-card, .local-empty').first().waitFor()
   const answer = page.locator('.request-card button', { hasText: 'Entregar' }).first()
   if (await answer.count()) {
     await answer.click()

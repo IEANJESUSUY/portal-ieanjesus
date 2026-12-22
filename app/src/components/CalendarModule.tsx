@@ -367,7 +367,7 @@ export function CalendarModule({
                 publicVisible: 'Sí',
                 featured: 'No',
                 showInChurchCalendar: 'Sí',
-                scopeAudience: wsType === 'national_admin' ? 'Nacional' : wsType === 'national_committee' ? 'Comité Nacional' : 'Congregación local'
+                scopeAudience: wsType === 'national_admin' ? 'Nacional' : wsType === 'national_committee' ? 'Comité nacional' : 'Congregación local'
               })
             }
           >
@@ -721,7 +721,7 @@ export function EventModal({
     committeeKey: row.committeeKey || committeeKey || '',
     scopeAudience:
       row.scopeAudience ||
-      (wsType === 'national_admin' ? 'Nacional' : wsType === 'national_committee' ? 'Comité Nacional' : 'Congregación local'),
+      (wsType === 'national_admin' ? 'Nacional' : wsType === 'national_committee' ? 'Comité nacional' : 'Congregación local'),
     publicVisible: row.publicVisible || 'Sí',
     featured: row.featured || 'No',
     showInChurchCalendar: row.showInChurchCalendar || 'Sí',

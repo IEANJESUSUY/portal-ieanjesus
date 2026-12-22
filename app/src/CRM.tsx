@@ -858,7 +858,15 @@ function PersonModal({
                   onChange={e => setDraft(d => ({ ...d, familyRole: e.target.value }))}
                 >
                   <option value="">Seleccionar vínculo</option>
-                  {['Padre', 'Madre', 'Hijo/a', 'Abuelo/a', 'Nieto/a', 'Tutor/a', 'Otro'].map(v => <option key={v} value={v}>{v}</option>)}
+                  {['Padre', 'Madre', 'Esposo/a', 'Hijo/a', 'Abuelo/a', 'Nieto/a', 'Tutor/a', 'Otro'].map(v => <option key={v} value={v}>{v}</option>)}
+                </select>
+              </label>
+
+              <label>
+                <span>Estado civil</span>
+                <select aria-label="Estado civil" value={draft.maritalStatus || ''} onChange={e => setDraft(d => ({ ...d, maritalStatus: e.target.value }))}>
+                  <option value="">Sin dato</option>
+                  {['Soltero/a', 'Casado/a', 'En pareja', 'Divorciado/a', 'Viudo/a'].map(v => <option key={v} value={v}>{v}</option>)}
                 </select>
               </label>
 
@@ -5671,7 +5679,7 @@ function CommitteeWorkspaceView({
                   wsType="national_committee"
                   scope=""
                   committeeKey={committeeKey}
-                  onCreateEvent={() => setCreatingEventOpen(true)}
+                  onCreateEvent={() => { location.hash = '#/calendario?accion=evento' }}
                   compact
                   maxUpcoming={2}
                 />
@@ -6548,7 +6556,7 @@ export default function CRM({
           publicVisible: 'Sí',
           featured: 'No',
           showInChurchCalendar: 'Sí',
-          scopeAudience: workspaceType === 'national_admin' ? 'Nacional' : workspaceType === 'national_committee' ? 'Comité Nacional' : 'Congregación local'
+          scopeAudience: workspaceType === 'national_admin' ? 'Nacional' : workspaceType === 'national_committee' ? 'Comité nacional' : 'Congregación local'
         }
       })
     }
@@ -6798,7 +6806,7 @@ export default function CRM({
           <div className="login-header">
             <span className="eyebrow">Espacios de Trabajo</span>
             <h2>¿A qué espacio quieres ingresar?</h2>
-            <p>{isDemoMode ? 'Elige un área para recorrer los datos de ejemplo.' : 'Elige el área que necesitas consultar en esta preparación local.'}</p>
+            <p>{isDemoMode ? 'Elige un área para recorrer los datos de ejemplo.' : cloudEnabled() ? 'Elegí el área que necesitás.' : 'Elige el área que necesitas consultar en esta preparación local.'}</p>
           </div>
 
           {(isLocalPreparation || isDemoMode) && localChurchSpaces.length > 0 && (
@@ -6910,13 +6918,13 @@ export default function CRM({
 
   return (
     <main className={`people-page crm${quickMode ? ' quick-mode-page' : ''}${isDemoMode ? ' demo-mode' : ''}`}>
-      <div className="view-mode-strip">
+      {(isDemoMode || !cloudEnabled()) && <div className="view-mode-strip">
         <p className="demo-note">
           {isDemoMode
             ? <><strong>Demostración activa ·</strong> datos ficticios. Los cambios desaparecen al salir.</>
             : 'Preparación local · Los cambios se guardan en este dispositivo. El acceso institucional y la base central todavía no están conectados.'}
         </p>
-      </div>
+      </div>}
 
       {wsType === 'preaching_place' && !quickMode && (
         <p className="preaching-banner">

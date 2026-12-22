@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Bot, Bug, MessageCircle, Send, Sparkles, X } from 'lucide-react'
+import { cloudEnabled } from '../cloud'
 import { requestQuickFlow } from './QuickMode'
 
 type HelpMessage = {
@@ -121,7 +122,7 @@ function answerFor(question: string) {
   }
   if (/cuenta|usuario|contrasena|clave|acceso|entrar|perfil/.test(q)) {
     return {
-      text: 'Esta copia está en preparación local: todavía no tiene cuentas individuales conectadas para Pastor, Secretaría y Tesorería. El selector de espacios cambia la vista local, pero no autentica a otra persona. Si necesitas ayuda con el acceso, puedes escribir por WhatsApp.',
+      text: cloudEnabled() ? 'Cada persona entra con su propia cuenta y ve solo lo suyo. A los líderes de comités, células y junta les das acceso en Personas → Comités → «Dar acceso a un líder». Si alguien pierde la contraseña, desde ahí mismo se la cambiás.' : 'Esta copia está en preparación local: todavía no tiene cuentas individuales conectadas para Pastor, Secretaría y Tesorería. El selector de espacios cambia la vista local, pero no autentica a otra persona. Si necesitas ayuda con el acceso, puedes escribir por WhatsApp.',
       destination: '/configuracion', action: 'Ver Configuración'
     }
   }

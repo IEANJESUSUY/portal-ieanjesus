@@ -54,4 +54,12 @@ await run('Comité nacional', async ({ browser, check, watch }) => {
   check(await page.getByText('Comunicación', { exact: true }).count() === 0, 'ya no aparece Comunicación (se usa WhatsApp)')
   await page.locator('.sidebar').getByRole('link', { name: 'Actividades y agenda' }).click()
   check(await page.locator('.committee-nav-tab', { hasText: 'Panel del comité' }).count() === 0, 'las pestañas del comité no repiten el Inicio')
+
+  // Un evento creado desde el calendario del comité se tiene que poder guardar.
+  await page.evaluate(() => { location.hash = '#/calendario?accion=evento' })
+  const dialog = page.locator('dialog[open]')
+  await dialog.locator('input[type="text"], input:not([type])').first().fill('Encuentro de prueba del comité')
+  await dialog.getByRole('button', { name: /Guardar/ }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  check(true, 'el comité guarda un evento desde su calendario')
 })

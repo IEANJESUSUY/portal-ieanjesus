@@ -1,89 +1,64 @@
-# Formulario de Google · Congregación Maldonado
+# Censo de la iglesia · formulario de Google
 
-Formulario para que cada hermano, amigo o visita cargue sus datos. Las respuestas se pasan al Portal con
+Un formulario para que cada hermano o visita cargue sus datos y los de sus hijos. El formulario se crea solo
+con el programa [CensoFormulario.gs](../drive/CensoFormulario.gs) y las respuestas se pasan al Portal con
 **Personas → Importar del formulario**.
 
-> Importante: escribí las preguntas **con el mismo texto** que aparece acá. El Portal reconoce cada columna
-> por esas palabras (Nombre, Apellidos, Celular, nacimiento, Sexo, bautizado, año, fecha, célula, Barrio, Autorización).
+## Crear el formulario (una sola vez, 5 minutos)
 
-## Título y descripción
+Hacelo en la computadora, con la **cuenta de Google de la iglesia** (los datos quedan en esa cuenta).
 
-**Título:** Datos de la Iglesia · IEANJESÚS Maldonado
+1. Entrá a <https://script.google.com> y tocá **Nuevo proyecto**.
+2. Borrá lo que aparece, pegá todo el archivo `CensoFormulario.gs` y tocá el disquete (**Guardar**).
+3. Arriba, al lado de «Depurar», tiene que decir `crearCenso`. Tocá **Ejecutar**.
+4. Google pide permiso: **Revisar permisos** → elegí la cuenta → **Configuración avanzada** → **Ir a … (no seguro)** →
+   **Permitir**. Dice «no seguro» porque el programa es propio y no pasó por la revisión de Google.
+5. Abajo aparecen tres enlaces: el **de WhatsApp**, el de editar y el de la hoja de respuestas.
+6. Abrí el enlace de WhatsApp en una ventana de incógnito. Si pide iniciar sesión o dice que no está
+   disponible: abrí el de editar, tocá **Publicar** (o **Publicado**) y en quién puede responder elegí
+   **Cualquier persona con el enlace**.
+7. Completalo vos una vez, importalo al Portal, y recién después mandalo al grupo.
 
-**Descripción:**
-> ¡Dios te bendiga! Queremos conocerte y acompañarte mejor. Completá tus datos: lleva menos de 2 minutos.
-> Si sos menor de 18 años, pedile a tu papá o a tu mamá que lo complete con vos.
+Cada vez que se ejecuta crea un formulario nuevo: ejecutalo una sola vez. Para otra iglesia, cambiá arriba
+`IGLESIA` y `CELULAS`.
 
-## Sección 1 · Tus datos
+## Qué pregunta
 
-| # | Pregunta (texto exacto) | Tipo | Obligatoria |
-|---|---|---|---|
-| 1 | Nombre | Respuesta corta | Sí |
-| 2 | Apellidos | Respuesta corta | Sí |
-| 3 | Celular | Respuesta corta | Sí |
-| 4 | Fecha de nacimiento | Fecha (con año) | Sí |
-| 5 | Sexo | Opción múltiple: **Hombre** / **Mujer** | Sí |
-| 6 | Barrio | Respuesta corta | Sí |
-| 7 | ¿A qué célula vas? | Desplegable (lista de abajo) | Sí |
-| 8 | ¿Estás bautizado/a? | Opción múltiple: **Sí** / **No** | Sí |
+| Parte | Preguntas |
+|---|---|
+| Tus datos | Nombre · Apellidos · Celular · Fecha de nacimiento · Sexo · Barrio · Dirección (opcional) · Célula · ¿Estás bautizado/a? |
+| Tu bautismo (solo si dijo que sí) | Año · Fecha exacta si se acuerda |
+| Tu familia | Estado civil · Nombre y apellido del esposo/a · ¿Querés anotar a tus hijos menores de 18? |
+| Tus hijos (solo si dijo que sí) | Hasta cinco: nombre, apellidos, fecha de nacimiento y sexo |
+| Para terminar | Comité · ¿En qué te gustaría ayudar? · **Autorización** (obligatoria) |
 
-**Opciones de la pregunta 7** (copiar tal cual):
+Cada persona de 18 años o más completa el suyo. A los menores los anota su papá, su mamá o quien los tiene a cargo.
 
-- Barrio Hipódromo
-- La Milagrosa
-- Cerro Pelado
-- Centro
-- Cuñetti
-- Ciudad de Rocha
-- Maldonado Nuevo
-- Barrio Norte
-- Ninguna todavía
-
-**Pregunta 8:** en los tres puntitos de la pregunta elegí **"Ir a la sección según la respuesta"**:
-- **Sí** → ir a la Sección 2 (Tu bautismo)
-- **No** → ir a la Sección 3 (Autorización)
-
-## Sección 2 · Tu bautismo
-
-| # | Pregunta (texto exacto) | Tipo | Obligatoria |
-|---|---|---|---|
-| 9 | ¿En qué año te bautizaste? | Respuesta corta · validación: Número, entre 1940 y 2026 | No |
-| 10 | Si te acordás, ¿cuál fue la fecha exacta de tu bautismo? | Fecha | No |
-
-Si la persona solo pone el año, el Portal lo guarda como fecha aproximada ("2010 (aprox.)").
-Sirve para los filtros de bautizados, pero no se cuenta en el informe de ningún mes.
-
-## Sección 3 · Autorización
-
-| # | Pregunta (texto exacto) | Tipo | Obligatoria |
-|---|---|---|---|
-| 11 | Autorización | Casillas, una sola opción: **Acepto que la iglesia guarde mis datos para contactarme y acompañarme** | Sí |
-
-## Configuración del formulario
-
-- **No** activar "Recopilar correos" ni "Limitar a 1 respuesta" (las dos obligan a iniciar sesión en Google y mucha gente abandona).
-- **No** pedir foto (también obliga a iniciar sesión).
-- Mensaje de confirmación: *"¡Gracias! Ya tenemos tus datos. Dios te bendiga."*
+Podés cambiar las aclaraciones, pero dejá el texto de las preguntas: el Portal reconoce cada columna por sus palabras.
 
 ## Mensaje para el grupo de WhatsApp
 
-> 🙏 ¡Hola, hermanos! Estamos actualizando los datos de la iglesia para acompañarlos mejor.
-> Les pedimos completar este formulario (menos de 2 minutos). Si tienen amigos o visitas que vienen a la
-> iglesia o a la célula, compártanselo también. ¡Dios les bendiga!
+> 🙏 ¡Dios les bendiga, hermanos! Estamos haciendo el censo de la iglesia para conocernos y acompañarnos mejor.
+> Lleva unos 3 minutos. Cada persona de 18 años o más completa el suyo, y los papás anotan a sus hijos ahí mismo.
+> Si a algún hermano mayor le cuesta, ¡ayudémoslo a completarlo!
 > 👉 [enlace del formulario]
 
-## Cómo pasar las respuestas al Portal
+## Pasar las respuestas al Portal
 
-1. En Google Forms: **Respuestas → Ver en Hojas de cálculo**.
-2. En la hoja: **Archivo → Descargar → Valores separados por comas (.csv)**.
-3. En el Portal (Congregación Maldonado): **Personas → Importar del formulario** → elegir el archivo.
-4. Revisar la lista y tocar **Agregar personas**.
+1. En la hoja de respuestas: **Archivo → Descargar → Valores separados por comas (.csv)**.
+2. En el Portal: **Personas → Importar del formulario** → elegí el archivo.
+3. Revisá la lista y tocá **Agregar personas**. Después borrá el archivo descargado.
 
-Qué hace el Portal al importar:
+Se puede importar todas las semanas la hoja entera. El Portal:
 
-- **Bautizado = Sí** → entra como **De la iglesia**. **Bautizado = No** → entra como **Visita**. Después el pastor lo
-  cambia en la ficha si hace falta.
-- Anota a cada persona en su **célula**. Si la célula todavía no existe en el Portal, ofrece crearla.
-- **No repite personas:** si ya hay alguien con el mismo celular o el mismo nombre, lo marca como "Ya está cargada".
-  Se puede importar el mismo archivo cada semana: solo entran los nuevos.
-- Quien no marcó la autorización **no se importa**.
+- agrega solo a los nuevos, y a los que ya estaban les **completa lo que falta**, sin pisar lo cargado;
+- arma las **familias**: une a los esposos y a los hijos;
+- anota a cada uno en su **célula**, y ofrece crearla si no existe;
+- pone como **De la iglesia** a los bautizados y como **Visita** a los demás (los hijos, igual que quien los anotó);
+- **no importa** a quien no marcó la autorización.
+
+## Cuidar los datos
+
+- No compartas la hoja de respuestas con «cualquier persona con el enlace»: tiene teléfonos, direcciones y datos de niños.
+- Que solo la abran el pastor y la secretaría.
+- Guardá las respuestas: son la prueba de que cada uno dio su permiso.
