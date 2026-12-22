@@ -3,4 +3,5 @@ import { writeFileSync } from 'node:fs'
 import { buildSingleHtml, root } from './build-single.mjs'
 
 writeFileSync(`${root}index.html`, await buildSingleHtml())
-console.log('Listo: app/index.html se puede abrir con doble clic sin servidor.')
+writeFileSync(`${root}local.html`, await buildSingleHtml({ entry: 'src/local/main.tsx', title: 'Portal Local' }))
+console.log('Listo: app/index.html (Portal Nacional) y app/local.html (Portal Local) se pueden abrir con doble clic sin servidor.')

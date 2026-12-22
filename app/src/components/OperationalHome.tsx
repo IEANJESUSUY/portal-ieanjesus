@@ -188,7 +188,7 @@ export function OperationalHome({
               <button
                 className="work-row"
                 key={task.id}
-                aria-label={task.status === 'Pendiente' ? 'Completar devolución' : 'Ver / modificar devolución'}
+                aria-label={task.status === 'Pendiente' ? 'Entregar' : 'Ver o cambiar la entrega'}
                 onClick={() => onTask(task)}
               >
                 <ClipboardCheck />
@@ -204,7 +204,7 @@ export function OperationalHome({
           })}
           {tasks.length > 4 && (
             <Link className="secondary-action" to="/tareas">
-              Ver todas las tareas ({tasks.length})
+              Ver todas las entregas ({tasks.length})
             </Link>
           )}
           {!!incomplete.length && (

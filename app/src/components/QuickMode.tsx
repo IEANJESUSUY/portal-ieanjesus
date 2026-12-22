@@ -38,6 +38,8 @@ import {
 import { NATIONAL_COMMITTEES } from '../../shared/catalog.mjs'
 import { EXPENSE_ITEMS, INCOME_ITEMS } from '../finance'
 import { can, type Role } from '../roles'
+import { alive } from '../local/model'
+import { Done as DoneScreen, FlowHeader, longDate, parseAmount, shiftDays } from '../local/pieces'
 
 type SaveRecord = (collection: string, row: Row) => Promise<any>
 type Screen = 'home' | 'attendance' | 'money' | 'person' | 'report' | 'calendar' | 'requests'
@@ -60,17 +62,6 @@ const OPEN_REQUEST = ['Pendiente', 'Iniciada', 'Observada']
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 // "domingo 25 de octubre"
-function longDate(iso: string) {
-  const date = new Date(`${iso}T12:00:00`)
-  return `${WEEKDAYS[date.getDay()].toLowerCase()} ${date.getDate()} de ${MONTHS[date.getMonth()]}`
-}
-
-function shiftDays(iso: string, days: number) {
-  const date = new Date(`${iso}T12:00:00`)
-  date.setDate(date.getDate() + days)
-  return date.toLocaleDateString('sv-SE')
-}
-
 function previousMonth(month: string) {
   const [year, m] = month.split('-').map(Number)
   return m === 1 ? `${year - 1}-12` : `${year}-${String(m - 1).padStart(2, '0')}`
@@ -79,14 +70,6 @@ function previousMonth(month: string) {
 const monthName = (month: string) => MONTHS[Number(month.slice(5, 7)) - 1] || month
 
 // Acepta "1500", "1.500", "1500,50" o "1.500,50".
-function parseAmount(value: string) {
-  let cleaned = value.replace(/[$\s]/g, '')
-  if (cleaned.includes(',')) cleaned = cleaned.replace(/\./g, '').replace(',', '.')
-  else if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) cleaned = cleaned.replace(/\./g, '')
-  const amount = Number(cleaned)
-  return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : 0
-}
-
 const isTithe = (row: Row) => /diezmo/i.test([row.category, row.name, row.description, row.subCategory].filter(Boolean).join(' '))
 
 const INCOME_CONCEPTS = INCOME_ITEMS
@@ -205,6 +188,9 @@ export function QuickMode({
   const average = monthLists.length
     ? Math.round(monthLists.reduce((s, a) => s + (a.people?.length || 0) + Number(a.visitors || 0), 0) / monthLists.length)
     : 0
+  // Lo que cargaron los líderes en el Portal Local.
+  const reportsToReview = role === 'full' ? (state.committeeReports || []).filter(r => r.churchId === scope && r.status === 'Enviado').length : 0
+  const fresh = (state.localActivities || []).filter(a => a.churchId === scope && alive(a) && String(a.createdAt || a.date) >= shiftDays(today(), -7))
   const reminders = isTreasury ? [] : [
     ...missingLists.map(({ schedule, date }) => ({
       key: `lista-${schedule.id}`,
@@ -218,9 +204,15 @@ export function QuickMode({
     ...(pendingRequests.length
       ? [{
           key: 'pedidos',
-          text: pendingRequests.length === 1 ? 'Un comité te pidió algo' : `Los comités te pidieron ${pendingRequests.length} cosas`,
+          text: pendingRequests.length === 1 ? 'Hay 1 entrega pendiente para un comité' : `Hay ${pendingRequests.length} entregas pendientes para los comités`,
           action: () => open('requests')
         }]
+      : []),
+    ...(reportsToReview
+      ? [{ key: 'informes-comites', text: reportsToReview === 1 ? 'Un comité te mandó su informe' : `${reportsToReview} comités te mandaron su informe`, action: () => { window.location.hash = '#/comites' } }]
+      : []),
+    ...(!reportsToReview && fresh.length
+      ? [{ key: 'comites', text: `Los comités cargaron ${plural(fresh.length, 'actividad', 'actividades')} esta semana`, action: () => { window.location.hash = '#/comites' } }]
       : [])
   ]
 
@@ -553,36 +545,11 @@ function findScheduleEvent(state: State, belongs: (row: Row) => boolean, schedul
   )
 }
 
-function FlowHeader({ title, step, onBack }: { title: string; step?: string; onBack: () => void }) {
-  return (
-    <header className="qm-flow-header">
-      <button type="button" className="qm-back" onClick={onBack}>
-        <ArrowLeft size={20} /> Volver
-      </button>
-      <div>
-        {step && <span>{step}</span>}
-        <h2>{title}</h2>
-      </div>
-    </header>
-  )
-}
-
-function DoneScreen({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
-  return (
-    <section className="qm qm-done" role="status">
-      <span className="qm-done-icon"><CheckCircle2 size={56} /></span>
-      <h2>{title}</h2>
-      <p>{detail}</p>
-      <div className="qm-done-actions">{children}</div>
-    </section>
-  )
-}
-
 // --- 1. Pasar lista ---
 
 type ServiceOption = { key: string; title: string; date: string; time: string; event?: Row; draft?: Row }
 
-function AttendanceFlow({
+export function AttendanceFlow({
   state,
   scope,
   belongs,
@@ -615,12 +582,24 @@ function AttendanceFlow({
     })
     const used = new Set(fromSchedules.map(o => o.event?.id).filter(Boolean))
     const weekAgo = shiftDays(today(), -7)
+    // Cultos que pidió un comité nacional (por ejemplo, el misionero): la lista queda unida a esa entrega.
+    const requested = (state.activityAssignments || []).filter(belongs).flatMap(a => {
+      const activity = (state.nationalActivities || []).find(n => n.id === a.activityId)
+      const date = a.localDate || activity?.date || ''
+      if (!activity || date < shiftDays(today(), -15) || date > today()) return []
+      const event = state.events.find(e => belongs(e) && (e.id === a.eventId || e.activityId === activity.id))
+      if (event) used.add(event.id)
+      return [{
+        key: `request:${a.id}`, title: activity.name, date: event?.date || date, time: event?.time || '', event,
+        draft: event ? undefined : { id: '', name: activity.name, churchId: scope, date, time: '', kind: 'Culto', location: '', responsible: '', activityId: activity.id, notes: 'Pedido por el comité nacional.' }
+      }]
+    })
     const recent = state.events
       .filter(e => belongs(e) && !used.has(e.id) && e.date >= weekAgo && e.date <= today())
       .sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`))
       .slice(0, 4)
       .map(e => ({ key: `event:${e.id}`, title: e.name || 'Culto', date: e.date, time: e.time || '', event: e }))
-    return [...fromSchedules, ...recent].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`))
+    return [...fromSchedules, ...requested, ...recent].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`))
   })()
 
   const people = state.people
@@ -692,7 +671,7 @@ function AttendanceFlow({
         eventId,
         people: selected,
         visitors,
-        activityId: previous?.activityId || '',
+        activityId: previous?.activityId || chosen.event?.activityId || chosen.draft?.activityId || '',
         assignmentId: previous?.assignmentId || ''
       })
       setDone(true)
@@ -1228,9 +1207,9 @@ const committeeName = (key?: string) =>
 
 function requestStatus(status?: string) {
   if (status === 'Aprobada') return { text: 'Recibido ✓', tone: 'ok' }
-  if (status === 'Enviada' || status === 'Corregida') return { text: 'Respondido', tone: 'sent' }
+  if (status === 'Enviada' || status === 'Corregida') return { text: 'Entregado', tone: 'sent' }
   if (status === 'Observada') return { text: 'Te piden un cambio', tone: 'warn' }
-  return { text: 'Por responder', tone: 'open' }
+  return { text: 'Pendiente', tone: 'open' }
 }
 
 function RequestsFlow({
@@ -1266,7 +1245,7 @@ function RequestsFlow({
   const sorted = [...assignments].sort((a, b) => Number(OPEN_REQUEST.includes(b.status || 'Pendiente')) - Number(OPEN_REQUEST.includes(a.status || 'Pendiente')))
   return (
     <section className="qm qm-flow">
-      <FlowHeader title="Pedidos de los comités" step="Lo que te piden y para cuándo" onBack={onExit} />
+      <FlowHeader title="Entregas" step="Lo que esperan los comités nacionales" onBack={onExit} />
       {sorted.length ? (
         <div className="qm-choice-list">
           {sorted.map(a => {
@@ -1276,7 +1255,7 @@ function RequestsFlow({
               <button key={a.id} type="button" className="qm-choice" onClick={() => setSelectedId(a.id)}>
                 <span className="qm-choice-copy">
                   <small>{committeeName(activity?.committeeKey)}</small>
-                  <strong>{activity?.name || a.name || 'Pedido'}</strong>
+                  <strong>{activity?.name || a.name || 'Entrega'}</strong>
                   <small>
                     <span className={`qm-status ${status.tone}`}>{status.text}</span>
                     {activity?.deadline && OPEN_REQUEST.includes(a.status || 'Pendiente') ? ` · para el ${longDate(activity.deadline)}` : ''}
@@ -1288,7 +1267,7 @@ function RequestsFlow({
           })}
         </div>
       ) : (
-        <p className="qm-empty">No hay pedidos de los comités por ahora.</p>
+        <p className="qm-empty">No hay entregas pendientes.</p>
       )}
     </section>
   )
@@ -1405,7 +1384,7 @@ function RequestAnswer({
 
   if (done) {
     return (
-      <DoneScreen title="¡Respuesta enviada!" detail={`${committeeName(committeeKey)} ya puede ver lo que mandaste.`}>
+      <DoneScreen title="¡Entregado!" detail={`${committeeName(committeeKey)} ya puede ver lo que mandaste.`}>
         <button type="button" className="qm-primary" onClick={onExit}>Volver al inicio</button>
       </DoneScreen>
     )
@@ -1413,7 +1392,7 @@ function RequestAnswer({
 
   return (
     <section className="qm qm-flow">
-      <FlowHeader title={activity?.name || assignment.name || 'Pedido'} step={committeeName(committeeKey)} onBack={onBack} />
+      <FlowHeader title={activity?.name || assignment.name || 'Entrega'} step={committeeName(committeeKey)} onBack={onBack} />
       <div className="qm-request-ask">
         <span className={`qm-status ${status.tone}`}>{status.text}</span>
         {activity?.deadline && <strong>Para el {longDate(activity.deadline)}</strong>}

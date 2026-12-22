@@ -101,7 +101,7 @@ export function NationalDashboard({ state, workspaceName }: { state: State; work
   const alerts = rows.flatMap(({ ch, f }) => [
     daysSince(f.lastActivity) > 21 ? { ch, text: f.lastActivity ? `No anota nada hace ${daysSince(f.lastActivity)} días` : 'Todavía no empezó a usar el Portal', level: 'red' } : null,
     !isCurrent && !SENT.includes(f.reportStatus) ? { ch, text: `Falta el informe de ${monthLabel}`, level: 'yellow' } : null,
-    f.requests - f.answered > 0 ? { ch, text: `${f.requests - f.answered === 1 ? '1 pedido de comité sin responder' : `${f.requests - f.answered} pedidos de comité sin responder`}`, level: 'yellow' } : null,
+    f.requests - f.answered > 0 ? { ch, text: `${f.requests - f.answered === 1 ? '1 entrega pendiente' : `${f.requests - f.answered} entregas pendientes`}`, level: 'yellow' } : null,
     f.services && f.expenses > f.income * 1.1 ? { ch, text: 'Gastó más de lo que entró este mes', level: 'yellow' } : null
   ].filter(Boolean) as Array<{ ch: Row; text: string; level: string }>)
 
@@ -113,7 +113,7 @@ export function NationalDashboard({ state, workspaceName }: { state: State; work
     { label: 'Personas', value: String(sum('members')), note: `de la iglesia · ${sum('visits')} visitas · ${sum('newPeople')} nuevas en el mes`, to: '/personas' },
     { label: 'Bautismos en el año', value: String(sum('baptismsYear')), note: `en ${month.slice(0, 4)}, con fecha`, to: '/personas' },
     { label: 'Balance del mes', value: money(income - expenses), note: `${income ? pct(income - expenses, income) : 0}% de lo que entró · sin diezmos`, tone: income >= expenses ? 'good' : 'bad', to: '/finanzas' },
-    { label: 'Pedidos respondidos', value: `${pct(answered, requests)}%`, note: `${answered} de ${requests} pedidos de comités`, tone: answered === requests ? 'good' : 'warn', to: '/comites' },
+    { label: 'Entregas recibidas', value: `${pct(answered, requests)}%`, note: `${answered} de ${requests}`, tone: answered === requests ? 'good' : 'warn', to: '/comites' },
     { label: 'Fichas completas', value: `${complete}%`, note: 'con celular y edad', tone: complete >= 80 ? 'good' : 'warn', to: '/personas' }
   ]
 
@@ -189,7 +189,7 @@ export function NationalDashboard({ state, workspaceName }: { state: State; work
                   <th>Asistencia por culto</th>
                   <th>Visitas por culto</th>
                   <th>Personas</th>
-                  <th>Pedidos respondidos</th>
+                  <th>Entregas</th>
                   <th>Balance del mes</th>
                   <th>Gastos fijos</th>
                 </tr>

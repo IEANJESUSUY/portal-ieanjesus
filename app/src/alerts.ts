@@ -100,18 +100,29 @@ function churchAlerts(state: State, scope: string): PortalAlert[] {
   // Pedidos de los comités nacionales
   for (const a of (state.activityAssignments || []).filter(mine)) {
     const activity = (state.nationalActivities || []).find(x => x.id === a.activityId)
-    const name = activity?.name || a.name || 'un pedido'
+    const name = activity?.name || a.name || 'una entrega'
     const status = a.status || 'Pendiente'
     const days = activity?.deadline ? daysUntil(activity.deadline) : null
     if (status === 'Observada') {
-      alerts.push({ id: `req-obs-${a.id}-${a.updatedAt || ''}`, level: 'urgent', title: `El comité te pide un cambio en «${name}»`, body: a.reviewNotes || a.feedback || 'Abrí el pedido para ver qué falta.', to: '/tareas' })
+      alerts.push({ id: `req-obs-${a.id}-${a.updatedAt || ''}`, level: 'urgent', title: `El comité te pide un cambio en «${name}»`, body: a.reviewNotes || a.feedback || 'Abrí la entrega para ver qué falta.', to: '/tareas' })
     } else if (OPEN_REQUEST.includes(status) && days !== null && days <= 7) {
-      alerts.push({ id: `req-due-${a.id}-${days < 0 ? 'late' : 'soon'}`, level: 'urgent', title: days < 0 ? `Venció el pedido «${name}»` : days === 0 ? `Hoy vence el pedido «${name}»` : `Quedan ${days} días para responder «${name}»`, body: `Lo pidió el Comité de ${committeeName(activity?.committeeKey)}.`, to: '/tareas' })
+      alerts.push({ id: `req-due-${a.id}-${days < 0 ? 'late' : 'soon'}`, level: 'urgent', title: days < 0 ? `Venció la entrega «${name}»` : days === 0 ? `Hoy vence la entrega «${name}»` : `Quedan ${days} días para entregar «${name}»`, body: `Lo pidió el Comité de ${committeeName(activity?.committeeKey)}.`, to: '/tareas' })
     } else if (OPEN_REQUEST.includes(status) && daysAgo(a.createdAt) <= 14) {
-      alerts.push({ id: `req-new-${a.id}`, level: 'todo', title: `Nuevo pedido del Comité de ${committeeName(activity?.committeeKey)}`, body: `«${name}»${activity?.deadline ? `, para el ${formatDate(activity.deadline)}` : ''}.`, to: '/tareas' })
+      alerts.push({ id: `req-new-${a.id}`, level: 'todo', title: `Nueva entrega para el Comité de ${committeeName(activity?.committeeKey)}`, body: `«${name}»${activity?.deadline ? `, para el ${formatDate(activity.deadline)}` : ''}.`, to: '/tareas' })
     } else if (status === 'Aprobada' && daysAgo(a.updatedAt) <= 14) {
-      alerts.push({ id: `req-ok-${a.id}`, level: 'news', title: `El comité recibió tu respuesta a «${name}»`, body: '¡Gracias! Quedó aprobada.', to: '/tareas' })
+      alerts.push({ id: `req-ok-${a.id}`, level: 'news', title: `El comité recibió «${name}»`, body: '¡Gracias! Quedó aprobada.', to: '/tareas' })
     }
+  }
+
+  // Lo que hicieron los líderes en el Portal Local: entregas al comité nacional e informes para revisar.
+  for (const a of (state.activityAssignments || []).filter(mine)) {
+    if (a.loadedBy && ANSWERED.includes(a.status) && daysAgo(a.submittedAt) <= 14) {
+      const activity = (state.nationalActivities || []).find(x => x.id === a.activityId)
+      alerts.push({ id: `req-sent-${a.id}-${a.submittedAt}`, level: 'news', title: `${a.editedBy || a.loadedBy} entregó «${activity?.name || a.name}»`, body: 'Ya le llegó al comité nacional. Si hay algo para corregir, abrila.', to: '/tareas' })
+    }
+  }
+  for (const r of (state.committeeReports || []).filter(r => mine(r) && r.status === 'Enviado')) {
+    alerts.push({ id: `crep-${r.id}-${r.submittedAt || ''}`, level: 'todo', title: `Para revisar: ${r.name}`, body: 'Lo mandó el comité. Se abre desde Comités.', to: '/comites' })
   }
 
   // Informe mensual
@@ -202,7 +213,7 @@ function nationalAlerts(state: State): PortalAlert[] {
     }
     const unanswered = (state.activityAssignments || []).filter(a => mine(a) && OPEN_REQUEST.includes(a.status || 'Pendiente'))
     if (unanswered.length) {
-      alerts.push({ id: `unans-${c.id}-${unanswered.length}`, level: 'news', title: `${c.name}: ${unanswered.length} ${unanswered.length === 1 ? 'pedido' : 'pedidos'} de comités sin responder`, body: 'Se ve el detalle en Comités.', to: '/comites' })
+      alerts.push({ id: `unans-${c.id}-${unanswered.length}`, level: 'news', title: `${c.name}: ${unanswered.length} ${unanswered.length === 1 ? 'entrega pendiente' : 'entregas pendientes'}`, body: 'Se ve el detalle en Comités.', to: '/comites' })
     }
     const report = (state.monthlyReports || []).find(r => mine(r) && r.month === lastMonth)
     const usedLastMonth = (state.events || []).some(e => mine(e) && String(e.date || '').startsWith(lastMonth))

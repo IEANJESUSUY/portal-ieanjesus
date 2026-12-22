@@ -43,6 +43,10 @@ export const EVENT_CATEGORIES = [
   'Vigilia'
 ]
 
+// Portal Local: lo que carga el líder de un comité de la congregación (o la junta local).
+export const LOCAL_ACTIVITY_KINDS = ['Reunión', 'Visita', 'Ensayo', 'Culto', 'Colecta', 'Ayuno y oración', 'Evangelismo', 'Ayuda social', 'Salida', 'Clase o taller', 'Otra']
+export const LOCAL_MONEY_KINDS = ['Ofrenda', 'Colecta', 'Donación', 'Venta', 'Gasto', 'Otro']
+
 const COMMITTEE_KEYS = ['escuela_dominical', 'jovenes', 'damas', 'caballeros', 'obra_social', 'misiones', 'comunicaciones', 'musica']
 
 export const DEMO_USERS = [
@@ -194,6 +198,55 @@ export const catalog = {
       field('status', 'Estado', 'select', true, ['Activo', 'Inactivo'])
     ]
   },
+  localActivities: {
+    title: 'Actividades de comités locales',
+    fields: [
+      name,
+      church,
+      field('committeeKey', 'Comité', 'select', true, [...COMMITTEE_KEYS, 'junta']),
+      field('kind', 'Tipo de actividad', 'select', true, LOCAL_ACTIVITY_KINDS),
+      field('date', 'Fecha', 'date', true),
+      field('description', 'Qué se hizo o temas tratados', 'textarea'),
+      field('results', 'Resultados', 'textarea'),
+      field('families', 'Familias o personas visitadas'),
+      field('place', 'Lugar'),
+      field('inReport', '¿Va en el informe?', 'select', false, ['Sí', 'No']),
+      field('removed', 'Quitada', 'select', false, ['Sí', 'No']),
+      notes
+    ]
+  },
+  localMoney: {
+    title: 'Dinero de comités locales',
+    fields: [
+      name,
+      church,
+      field('committeeKey', 'Comité', 'select', true, [...COMMITTEE_KEYS, 'junta']),
+      field('date', 'Fecha', 'date', true),
+      field('direction', 'Movimiento', 'select', true, ['Ingreso', 'Egreso']),
+      field('kind', 'Concepto', 'select', true, LOCAL_MONEY_KINDS),
+      field('amount', 'Importe en pesos uruguayos', 'money', true),
+      field('photo', 'Comprobante', 'photo'),
+      field('removed', 'Quitado', 'select', false, ['Sí', 'No']),
+      notes
+    ]
+  },
+  committeeReports: {
+    title: 'Informes de comités locales',
+    fields: [
+      name,
+      church,
+      field('committeeKey', 'Comité', 'select', true, [...COMMITTEE_KEYS, 'junta']),
+      field('reportType', 'Tipo de informe', 'select', true, ['monthly', 'quarterly']),
+      field('month', 'Período', 'text', true),
+      field('from', 'Desde', 'date', true),
+      field('to', 'Hasta', 'date', true),
+      field('status', 'Estado', 'select', true, ['Borrador', 'Enviado', 'Revisado']),
+      field('place', 'Lugar'),
+      field('pastor', 'Pastor'),
+      field('submittedAt', 'Enviado el'),
+      notes
+    ]
+  },
   monthlyReports: {
     title: 'Informes mensuales',
     fields: [
@@ -260,7 +313,7 @@ export const catalog = {
       field('children', 'Niños', 'number', true),
       field('offering', 'Ofrenda en pesos uruguayos', 'number', true),
       field('leader', 'Líder que informó'),
-      field('source', 'Origen', 'select', true, ['Carga local', 'Google Forms / CSV', 'Enlace público de Google Sheets']),
+      field('source', 'Origen', 'select', true, ['Carga local', 'Google Forms / CSV', 'Enlace público de Google Sheets', 'Portal Local']),
       notes
     ]
   },
@@ -486,7 +539,41 @@ export function validateRecord(collection, input, lookup) {
       record[key] = String(value)
     }
     if (record.weekEnd < record.weekStart) throw new Error('El fin de la semana no puede ser anterior al inicio.')
+    if (/^\d{4}-\d{2}-\d{2}$/.test(input.meetingDate || '')) record.meetingDate = input.meetingDate
+    if (Array.isArray(input.photos)) record.photos = input.photos.slice(0, 3).filter(isPhotoValue)
+    if (Array.isArray(input.drivePhotos)) record.drivePhotos = input.drivePhotos.map(String).filter(url => url.startsWith('https://drive.google.com/')).slice(0, 20)
+    if (input.removed === 'Sí') record.removed = 'Sí'
   }
+
+  // Quién lo cargó y quién lo corrigió: en la base central lo pone el servidor.
+  if (['localActivities', 'localMoney', 'committeeReports', 'cellReports'].includes(collection)) {
+    for (const key of ['loadedBy', 'editedBy']) if (input[key]) record[key] = String(input[key]).slice(0, 120)
+  }
+
+  const count = value => Math.max(0, Math.min(100000, Math.round(Number(value) || 0)))
+  const short = (value, max = 300) => String(value ?? '').trim().slice(0, max)
+
+  if (collection === 'localActivities') {
+    record.attendance = count(input.attendance)
+    record.photos = Array.isArray(input.photos) ? input.photos.slice(0, 4).filter(isPhotoValue) : []
+  }
+
+  if (collection === 'committeeReports') {
+    if (record.to < record.from) throw new Error('El período del informe no es válido.')
+    record.members = Array.isArray(input.members)
+      ? input.members.map(m => ({ name: short(m?.name, 120), role: short(m?.role, 60) })).filter(m => m.name).slice(0, 30)
+      : []
+    const checks = input.checks && typeof input.checks === 'object' ? input.checks : {}
+    record.checks = Object.fromEntries(['minutes', 'calendar', 'suspended', 'changes'].map(key => [key, ['Sí', 'No'].includes(checks[key]) ? checks[key] : '']))
+    record.checks.suspendedNote = short(checks.suspendedNote)
+    record.checks.changesNote = short(checks.changesNote)
+    if (isPhotoValue(input.cover)) record.cover = input.cover
+    // Junta local: promedios corregidos a mano y hechos del mes (bautismos, nacimientos…).
+    record.metrics = Object.fromEntries(['men', 'women', 'youth', 'children', 'visitors']
+      .filter(key => input.metrics?.[key] !== undefined && input.metrics[key] !== '').map(key => [key, count(input.metrics[key])]))
+    record.facts = Object.fromEntries(['baptismsWater', 'baptismsSpirit', 'births', 'deaths', 'presentations', 'marriages']
+      .map(key => [key, { count: count(input.facts?.[key]?.count), names: short(input.facts?.[key]?.names, 600) }]))
+    record.included = Array.isArray(input.included) ? input.included.map(String).slice(0, 40) : []  }
 
   if (collection === 'families') {
     record.members = Array.isArray(input.members) ? input.members.map(m => ({
@@ -600,6 +687,9 @@ export function validateState(inputState, generateId = () => Math.random().toStr
     'groups',
     'cellReports',
     'transactions',
+    'localActivities',
+    'localMoney',
+    'committeeReports',
     'nationalActivities',
     'activityAssignments',
     'committeeMembers',

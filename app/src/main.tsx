@@ -11,6 +11,7 @@ import './report-official.css'
 import './national.css'
 import './motion.css'
 import './diseno-2027.css'
+import './local/local.css'
 
 // Solo la versión web (la que trae manifest) se instala como aplicación y funciona sin señal.
 if ('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]') && (location.protocol === 'https:' || location.hostname === 'localhost')) {

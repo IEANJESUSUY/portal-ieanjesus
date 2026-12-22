@@ -1,6 +1,8 @@
 // Permite abrir el Portal instalado aunque no haya señal: guarda la última versión de la página.
 // Los datos de la base central no se guardan acá (siempre se piden en vivo).
-const CACHE = 'portal-nacional-v3'
+// El Portal Local tiene su propia copia de este archivo, con otro nombre de caché (scripts/build-web.mjs).
+const CACHE = 'portal-nacional-v4'
+const FAMILY = CACHE.replace(/\d+$/, '')
 const SHELL = ['./', './index.html', './manifest.webmanifest', './logo-portal-nacional.png', './logo-iglesia.png', './icon-192.png', './icon-512.png', './favicon.svg']
 
 self.addEventListener('install', event => {
@@ -10,7 +12,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key.startsWith(FAMILY) && key !== CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   )
 })
@@ -32,6 +34,8 @@ self.addEventListener('fetch', event => {
   const request = event.request
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
+  // Cada página guarda solo lo suyo: el Portal Nacional no toca los archivos del Portal Local.
+  if (FAMILY === 'portal-nacional-v' && url.pathname.startsWith(`${new URL(self.registration.scope).pathname}local/`)) return
   // Primero internet (para tener siempre la última versión); sin señal, la copia guardada.
   event.respondWith(
     fetch(request)

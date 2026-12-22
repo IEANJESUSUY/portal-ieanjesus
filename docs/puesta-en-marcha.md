@@ -80,7 +80,7 @@ Cada iglesia tiene tres cuentas:
 | Cuenta | Cómo entra | Qué ve y qué hace |
 |---|---|---|
 | **Pastor** (y esposa, si se quiere) | Con **su Gmail** | Toda su iglesia. Crea y cambia las contraseñas de Secretaría y Tesorería. |
-| **Secretaría** | Usuario `secretaria.maldonado` y contraseña | Personas, cultos y listas, informes, pedidos de comités. En Dinero anota ofrendas y gastos y ve los totales; **no anota diezmos ni ve su monto**. |
+| **Secretaría** | Usuario `secretaria.maldonado` y contraseña | Personas, cultos y listas, informes y entregas a los comités. En Dinero anota ofrendas y gastos y ve los totales; **no anota diezmos ni ve su monto**. |
 | **Tesorería** | Usuario `tesoreria.maldonado` y contraseña | Dinero completo (diezmos, comprobantes, servicios del mes) e informes para ver. No ve Personas ni las listas. |
 
 Los comités nacionales tienen una cuenta cada uno (`comite.jovenes`) que ve todo lo del comité.
@@ -100,6 +100,26 @@ con una contraseña nueva. Los permisos valen también en la base de datos, no s
 Si ya cargaste datos en la preparación local: **Configuración → Exportar todos los registros (JSON)**
 en esa computadora, y después, conectado como Administración Nacional, **Restaurar desde archivo**:
 se suben a la base central sin borrar nada.
+
+## Portal Local: comités, células y junta
+
+Es otra página, conectada a la misma base: `https://TU-USUARIO.github.io/portal-ieanjesus/local/`.
+Lo que carga cada líder le aparece enseguida al pastor en **Personas → Comités** (y en **Células**).
+
+| Cuenta | Qué hace | Qué ve |
+|---|---|---|
+| Líder de comité (`damas.maldonado`) | Actividades, dinero del comité, entregas al comité nacional e informes | Solo su comité, en su iglesia |
+| Líder de célula (`celula.centro.maldonado`) | Informe de cada reunión con foto | Solo su célula |
+| Junta (`junta.maldonado`) | Pasa lista, reuniones, informe de la junta | Listas y actividades de su iglesia; de cada persona, solo el nombre |
+
+1. Volvé a ejecutar [`app/supabase/schema.sql`](../app/supabase/schema.sql) en Supabase (no borra nada).
+2. El pastor entra a **Personas → Comités → Dar acceso a un líder**: elige qué va a cargar, escribe el
+   nombre y toca **Dar acceso** → **Mandárselo por WhatsApp**.
+3. Si alguien pierde el celular o deja el cargo: **Contraseña** o **Quitar** en esa misma lista. Queda
+   afuera al momento y lo que cargó no se borra.
+
+La separación la hace la base de datos: aunque alguien robe el usuario de una líder de Damas, la base
+solo le entrega lo de Damas de esa iglesia. Lo comprueba `app/pruebas/seguridad.mjs` con intentos de ataque.
 
 ## Paso 6 · Instalarlo como aplicación en el celular
 
@@ -163,11 +183,14 @@ y GitHub Pages publica la versión nueva sola. En el celular se actualiza al vol
 | Fotos | 1 GB | 100 GB |
 | Copias de seguridad diarias | No | Sí (7 días) |
 
-Uso estimado por iglesia: unos 4 MB de datos y 36 MB de fotos por año.
+Uso estimado por iglesia con todos los comités cargando: unos 4 MB de datos y **130 MB de fotos por año**
+(8 comités × 3 actividades por mes × 3 fotos de 150 KB). Las fotos de células no cuentan: van al Drive.
 
-- **Prueba en Maldonado:** el plan gratis alcanza de sobra.
+- **Prueba en Maldonado:** el plan gratis alcanza (1 GB son unos 7 años de una sola iglesia).
 - **Varias iglesias o datos reales para quedarse:** pasar a Pro y dejar activado el **tope de gasto**
-  (Billing → Spend cap), así nunca se cobra más de lo del plan. Con 30 iglesias alcanza para décadas.
+  (Billing → Spend cap), así nunca se cobra más de lo del plan. Con 30 iglesias usándolo a pleno, los
+  100 GB alcanzan para unos 25 años. Después el espacio extra cuesta centavos: guardar 100 años completos
+  (unos 390 GB) sería cerca de USD 6 más por mes a los precios de hoy.
 - **Si algún día se acerca al límite** (Supabase avisa por correo): borrar del almacenamiento las fotos
   de años ya guardados en Drive, o sumar espacio (cuesta centavos por GB).
 
@@ -181,6 +204,7 @@ iglesia y, **todos los días a las 3 de la mañana**, actualiza la carpeta *APP 
 | **1. Dinero** | Planilla *Dinero AAAA*: resumen por mes de cada iglesia y comité (diezmos, ofrendas, gastos, saldo), totales del año, todos los movimientos y los servicios (luz, agua, internet…) |
 | **2. Informes** | Planilla *Informes AAAA* con cada informe y sus números; subcarpeta *PDF del año* para los PDF |
 | **3. Iglesias** | Planilla *Iglesias y comités*: personas, de la iglesia, visitas, bautizados y células por iglesia |
+| **5. Fotos de células** | Una carpeta por iglesia, año y célula. Se copian, se comprueban y recién ahí se borran del Portal |
 | **4. Respaldos** | Copia completa de los datos: una por mes (se guardan todas) y la más reciente |
 
 Usa una **llave de respaldo que solo permite leer** (función `drive_export` de `schema.sql`): no puede
@@ -192,7 +216,10 @@ Instalarlo (una sola vez):
    compartas). Guardá con el disquete.
 3. Arriba, elegí la función **instalar** → **Ejecutar** → *Revisar permisos* → elegí la cuenta de la
    iglesia → *Configuración avanzada → Ir a Respaldo Portal* → **Permitir**.
-4. Listo: aparecen las 4 subcarpetas. Para ver todo al día en cualquier momento: función
+4. Para las fotos de células: en el Portal, como Administración Nacional, **Configuración → Accesos al
+   Portal Local → Fotos de células al Drive** → **Dar acceso**, y pegá esa contraseña en `FOTOS_CLAVE`.
+   Esa cuenta solo puede ver fotos de células.
+5. Listo: aparecen las 5 subcarpetas. Para ver todo al día en cualquier momento: función
    **actualizar** → Ejecutar.
 
 ## Copia de los informes en Google Drive (una vez por año, o cuando quieras)

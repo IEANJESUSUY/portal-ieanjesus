@@ -17,6 +17,7 @@
     "recharts": "latest"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "playwright": "^1.64.0",

@@ -262,6 +262,35 @@ export function createDemoState(): DemoState {
     }
   }
 
+  // Portal Local: lo que cargarían los comités y la junta de Maldonado.
+  const daysBefore = (days: number) => { const d = new Date(now); d.setDate(d.getDate() - days); return isoDate(d) }
+  const local = { churchId: 'demo-ch-maldonado', photos: [], results: '', families: '', place: '', attendance: 0, inReport: 'Sí', loadedBy: 'Ana Muestra' }
+  state.localActivities = [
+    { ...local, id: 'demo-local-1', committeeKey: 'damas', kind: 'Reunión', name: 'Reunión del comité', date: daysBefore(3), description: 'Organizamos el culto de la familia y repartimos las visitas del mes.', attendance: 8 },
+    { ...local, id: 'demo-local-2', committeeKey: 'damas', kind: 'Visita', name: 'Visita a la familia Ejemplo', families: 'Familia Ejemplo', date: daysBefore(6), description: 'Oramos con la familia y leímos la Palabra.' },
+    { ...local, id: 'demo-local-3', committeeKey: 'damas', kind: 'Culto', name: 'Culto de la familia', date: daysBefore(9), description: 'El comité dirigió el culto. Hubo alabanza, un testimonio y la prédica.', results: 'Vinieron dos familias por primera vez.', attendance: 41, place: 'Templo' },
+    { ...local, id: 'demo-local-4', committeeKey: 'damas', kind: 'Colecta', name: 'Colecta de alimentos', date: daysBefore(38), description: 'Juntamos alimentos para tres familias.', attendance: 12 },
+    { ...local, id: 'demo-local-5', committeeKey: 'jovenes', kind: 'Ensayo', name: 'Ensayo del coro de jóvenes', date: daysBefore(4), description: 'Ensayamos tres himnos para el domingo.', attendance: 11, loadedBy: 'Mateo Ejemplo' },
+    { ...local, id: 'demo-local-6', committeeKey: 'jovenes', kind: 'Salida', name: 'Tarde de integración', date: daysBefore(12), description: 'Juegos, merienda y devocional en el parque.', results: 'Se sumaron cuatro jóvenes del barrio.', attendance: 23, loadedBy: 'Mateo Ejemplo' },
+    { ...local, id: 'demo-local-7', committeeKey: 'junta', kind: 'Reunión', name: 'Reunión de la junta', date: daysBefore(5), description: 'Arreglos del techo del salón y calendario del mes.', attendance: 5, loadedBy: 'Lucía Prueba' }
+  ]
+  state.localMoney = [
+    { id: 'demo-localmoney-1', churchId: 'demo-ch-maldonado', committeeKey: 'damas', kind: 'Venta', name: 'Venta de empanadas', date: daysBefore(8), direction: 'Ingreso', amount: 3200, photo: '', loadedBy: 'Ana Muestra' },
+    { id: 'demo-localmoney-2', churchId: 'demo-ch-maldonado', committeeKey: 'damas', kind: 'Gasto', name: 'Ingredientes', date: daysBefore(8), direction: 'Egreso', amount: 1150, photo: '', loadedBy: 'Ana Muestra' },
+    { id: 'demo-localmoney-3', churchId: 'demo-ch-maldonado', committeeKey: 'junta', kind: 'Donación', name: 'Donación para el techo', date: daysBefore(5), direction: 'Ingreso', amount: 5000, photo: '', loadedBy: 'Lucía Prueba' }
+  ]
+  const missionDate = daysBefore(2)
+  state.nationalActivities.push({
+    id: 'demo-national-mission', name: 'Culto misionero', kind: 'Culto misionero', committeeKey: 'misiones', modality: 'Presencial',
+    scope: 'Por congregación', scopeType: 'Todas las congregaciones', dateMode: 'Fecha nacional común', date: missionDate, startDate: missionDate,
+    deadline: daysBefore(-7), instructions: 'Contar cómo fue el culto y mandar una foto.', status: 'Publicada',
+    requiresAttendance: 'Sí', requiresOffering: 'Sí', requiresReport: 'Sí', requiresPhotos: 'Sí', createdBy: 'demo-admin', createdAt: `${missionDate}T12:00:00.000Z`
+  })
+  state.activityAssignments.push({
+    id: 'demo-assignment-mission', activityId: 'demo-national-mission', churchId: 'demo-ch-maldonado', committeeKey: 'misiones', name: 'Culto misionero',
+    status: 'Pendiente', localDate: missionDate, attendanceCount: 0, visitorsCount: 0, description: '', photos: [], createdAt: `${missionDate}T12:00:00.000Z`
+  })
+
   state.messages = [
     { id: 'demo-message-1', channel: 'nacional:general', senderRole: 'national_admin', senderName: 'Administración Nacional · Demo', churchId: '', subject: 'Recordatorio de informes', body: 'Ejemplo: revisar y enviar el informe del período antes del cierre mensual.', contextType: 'report', createdAt: `${monthKeys[monthKeys.length - 1]}-10T12:00:00.000Z` },
     { id: 'demo-message-2', channel: 'comite:jovenes', senderRole: 'national_committee', senderName: 'Comité Nacional de Jóvenes · Demo', churchId: 'demo-ch-maldonado', committeeKey: 'jovenes', subject: 'Encuentro juvenil', body: 'Ejemplo: confirmar asistencia y compartir una breve devolución de la actividad.', contextType: 'activity', contextId: 'demo-national-activity-2', createdAt: `${monthKeys[monthKeys.length - 1]}-14T12:00:00.000Z` }

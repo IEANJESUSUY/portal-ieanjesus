@@ -1,6 +1,6 @@
 // Compila y corre todas las pruebas automáticas. Uso (desde la carpeta app):  node scripts/probar.mjs
 // Necesita Google Chrome instalado. Las capturas y el PDF de prueba quedan en tmp/pruebas.
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
@@ -16,14 +16,21 @@ step(['scripts/build-web.mjs'], {
   VITE_SUPABASE_ANON_KEY: 'clave-publica-de-prueba'
 })
 
+const tests = [
+  'recorrido', 'base-central', 'portal-local', 'portal-local-web', 'personas', 'informe', 'avisos', 'roles', 'comites-pastor',
+  'congregacion', 'nacional', 'inicio-vacio', 'app-instalable', 'seguridad', 'fotos-drive'
+]
 let failed = 0
-for (const test of ['inicio-vacio', 'congregacion', 'personas', 'avisos', 'roles', 'informe', 'nacional', 'recorrido', 'base-central', 'app-instalable']) {
-  try {
-    step([`pruebas/${test}.mjs`])
-  } catch {
-    failed++
+// Cada prueba usa su propio navegador, así que corren de a cuatro. Si algo no se cumple, terminan con código 1.
+const next = async () => {
+  for (let test; (test = tests.shift());) {
+    await new Promise(done => execFile(node, [`pruebas/${test}.mjs`], { cwd: app, maxBuffer: 1 << 24 }, (error, out, err) => {
+      if (error) failed++
+      process.stdout.write(out + (error ? err : ''))
+      done()
+    }))
   }
 }
-// Cada prueba marca exitCode 1 si falla algo; execFileSync lanza el error y se cuenta arriba.
+await Promise.all([next(), next(), next(), next()])
 console.log(failed ? `\n✗ ${failed} prueba(s) con problemas.` : '\n✓ Todas las pruebas pasaron.')
 process.exitCode = failed ? 1 : 0

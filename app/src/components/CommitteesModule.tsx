@@ -15,6 +15,7 @@ import {
   UsersRound
 } from 'lucide-react'
 import { LOCAL_COMMITTEES, NATIONAL_COMMITTEES } from '../../shared/catalog.mjs'
+import { requestFigures } from '../local/model'
 import { whatsappLink } from '../whatsapp'
 
 type Row = { id: string; [key: string]: any }
@@ -228,7 +229,7 @@ export function NationalAdminCommitteesView({
         <div className="section-heading">
           <div>
             <span className="eyebrow">Segmentación por congregación</span>
-            <h3>Estado de tareas nacionales por congregación</h3>
+            <h3>Entregas por congregación</h3>
           </div>
           {selectedChurchId !== 'Todas' && (
             <button type="button" className="text-button" onClick={() => setSelectedChurchId('Todas')}>
@@ -282,14 +283,14 @@ export function NationalAdminCommitteesView({
         <div className="section-heading">
           <div>
             <span className="eyebrow">Trazabilidad y Respuestas</span>
-            <h3>Seguimiento de tareas asignadas ({filteredAssignments.length})</h3>
+            <h3>Entregas ({filteredAssignments.length})</h3>
           </div>
         </div>
         <div className="crm-table-wrap">
           <table className="crm-table">
             <thead>
               <tr>
-                <th>Tarea / Actividad</th>
+                <th>Actividad</th>
                 <th>Comité Nacional</th>
                 <th>Congregación destinataria</th>
                 <th>Fecha límite</th>
@@ -312,7 +313,7 @@ export function NationalAdminCommitteesView({
                 return (
                   <tr key={aa.id}>
                     <td>
-                      <strong>{act?.name || aa.name || 'Tarea nacional'}</strong>
+                      <strong>{act?.name || aa.name || 'Actividad nacional'}</strong>
                       {act?.modality === 'Online' && <small style={{ display: 'block', color: '#0284c7' }}>Online</small>}
                     </td>
                     <td>{com?.name || cKey || 'Nacional'}</td>
@@ -333,9 +334,7 @@ export function NationalAdminCommitteesView({
                       </span>
                     </td>
                     <td>
-                      {aa.attendanceCount || aa.visitorsCount
-                        ? `${Number(aa.attendanceCount || 0) + Number(aa.visitorsCount || 0)} asist.`
-                        : '—'}
+                      {(f => (f.people + f.visitors ? `${f.people + f.visitors} asist.` : '—'))(requestFigures(state, aa))}
                       {aa.offeringAmount || aa.financialData?.totalSent
                         ? ` · ${money(Number(aa.offeringAmount || aa.financialData?.totalSent || 0))}`
                         : ''}
@@ -361,7 +360,7 @@ export function NationalAdminCommitteesView({
                         </button>
                         {(() => {
                           const ch = state.churches.find(c => c.id === aa.churchId)
-                          const href = whatsappLink(ch?.phone, `Hola, Dios le bendiga. Le escribimos por el pedido "${act?.name || 'del comité'}".`)
+                          const href = whatsappLink(ch?.phone, `Hola, Dios le bendiga. Le escribimos por la entrega "${act?.name || 'del comité'}".`)
                           return href ? (
                             <a href={href} target="_blank" rel="noreferrer" className="secondary-action compact-btn whatsapp-action">
                               <MessageSquare size={15} /> WhatsApp
@@ -376,7 +375,7 @@ export function NationalAdminCommitteesView({
             </tbody>
           </table>
           {filteredAssignments.length === 0 && (
-            <p className="empty-state">No hay tareas asignadas con estos filtros.</p>
+            <p className="empty-state">No hay entregas con estos filtros.</p>
           )}
         </div>
       </section>
@@ -388,7 +387,7 @@ export function NationalAdminCommitteesView({
             <div className="record-heading">
               <div>
                 <span className="eyebrow">Administración Nacional</span>
-                <h2>Asignar tarea o actividad nacional</h2>
+                <h2>Nueva actividad nacional</h2>
               </div>
               <button type="button" onClick={() => setCreatingTask(null)} aria-label="Cerrar">
                 ×
@@ -396,7 +395,7 @@ export function NationalAdminCommitteesView({
             </div>
             <div className="record-fields">
               <label>
-                <span>Título de la tarea o actividad *</span>
+                <span>Nombre de la actividad *</span>
                 <input
                   required
                   value={creatingTask.name || ''}
@@ -466,7 +465,7 @@ export function NationalAdminCommitteesView({
         <dialog open className="record-dialog" onCancel={() => setReviewingAssignment(null)}>
           <div className="record-heading">
             <div>
-              <span className="eyebrow">Revisión de Tarea Nacional</span>
+              <span className="eyebrow">Revisar entrega</span>
               <h2>{state.churches.find(c => c.id === reviewingAssignment.churchId)?.name || 'Congregación'}</h2>
             </div>
             <button type="button" onClick={() => setReviewingAssignment(null)} aria-label="Cerrar">
@@ -507,7 +506,7 @@ export function NationalAdminCommitteesView({
               </div>
             )}
             <label style={{ gridColumn: '1 / -1' }}>
-              <span>Devolución / Observación para la congregación</span>
+              <span>Mensaje para la congregación</span>
               <textarea rows={3} value={feedback} onChange={e => setFeedback(e.target.value)} />
             </label>
           </div>
@@ -716,7 +715,7 @@ export function LocalChurchCommitteesView({
 
               <div className="workspace-section">
                 <h4>
-                  <ClipboardCheck size={17} /> Tareas y devoluciones al Comité Nacional ({comAssignments.length})
+                  <ClipboardCheck size={17} /> Entregas al comité nacional ({comAssignments.length})
                 </h4>
                 {comAssignments.map(aa => {
                   const act = state.nationalActivities.find(a => a.id === aa.activityId)
@@ -729,13 +728,13 @@ export function LocalChurchCommitteesView({
                         </small>
                       </div>
                       <button type="button" className="secondary-action compact-btn" onClick={() => onOpenReturnForm(aa)}>
-                        {aa.status === 'Pendiente' ? 'Completar devolución' : 'Ver / actualizar'}
+                        {aa.status === 'Pendiente' ? 'Entregar' : 'Ver / actualizar'}
                       </button>
                     </div>
                   )
                 })}
                 {comAssignments.length === 0 && (
-                  <p className="quiet-empty">No hay tareas nacionales pendientes para este comité.</p>
+                  <p className="quiet-empty">No hay entregas pendientes.</p>
                 )}
               </div>
 

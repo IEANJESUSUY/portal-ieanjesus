@@ -11,9 +11,31 @@ export type CloudSpace = { id: string; type: string; name: string; role?: string
 
 const URL_BASE = String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '')
 const ANON_KEY = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '')
-const SESSION_KEY = 'pn_cloud_session'
+let SESSION_KEY = 'pn_cloud_session'
 const PAGE = 1000
 
+// --- Portal Local ---
+// La página de los líderes usa este mismo archivo, pero por otra puerta: no lee ni escribe tablas, solo
+// llama a local_state y local_save, y la base le entrega únicamente lo de su cuenta (schema.sql, 6a).
+export type LocalSpace = {
+  id: string; kind: 'comite' | 'celula' | 'junta'; church_id: string; church_name: string; city: string | null; pastor: string | null
+  committee_key: string | null; group_id: string | null; group_name: string | null; role: string; display_name: string | null
+}
+let localDoor = false
+let localSpace: LocalSpace | null = null
+export function useLocalDoor() {
+  localDoor = true
+  SESSION_KEY = 'pn_local_session' // sesión aparte: en un mismo celular conviven las dos páginas
+}
+export function openLocalSpace(space: LocalSpace | null) {
+  localSpace = space
+  cache = null
+}
+// Las fichas mínimas que necesitan las pantallas para saber dónde están paradas.
+export const localBase = (space: LocalSpace) => [
+  { id: space.church_id, collection: 'churches', body: { id: space.church_id, name: space.church_name, city: space.city || '', pastor: space.pastor || '', isPreachingPlace: 'No' } },
+  ...(space.group_id ? [{ id: space.group_id, collection: 'groups', body: { id: space.group_id, name: space.group_name || 'Célula', kind: 'Célula', churchId: space.church_id } }] : [])
+]
 export const cloudEnabled = () => Boolean(URL_BASE && ANON_KEY)
 
 let cache: Data | null = null
@@ -112,8 +134,11 @@ export async function cloudSignOut() {
   // En un celular compartido no queda la copia de los datos de esta persona. Lo que guardó sin
   // señal y todavía no se envió se conserva (solo para su usuario) y se manda cuando vuelva a entrar.
   if (session) {
-    await kv('readwrite', s => { s.delete(userKey('state')) }).catch(() => undefined)
-    try { localStorage.removeItem(`pn_cloud_spaces:${session.user.id}`) } catch { /* sin almacenamiento */ }
+    await kv('readwrite', s => {
+      // Todas las copias de esta persona (en el Portal Local hay una por espacio).
+      s.delete(IDBKeyRange.bound(`state:${session.user.id}`, `state:${session.user.id}\uffff`))
+    }).catch(() => undefined)
+    try { localStorage.removeItem(`pn_cloud_spaces:${session.user.id}`); localStorage.removeItem(`pn_local_spaces:${session.user.id}`) } catch { /* sin almacenamiento */ }
   }
   writeSession(null)
   cache = null
@@ -164,6 +189,8 @@ async function rest(path: string, init: RequestInit = {}) {
     if (response.status === 401 || response.status === 403 || /row-level security/i.test(result.message || '')) {
       throw new Error('No tenés permiso para guardar este dato en este espacio.')
     }
+    // La página ya es nueva pero en Supabase todavía no se ejecutó el schema.sql de esta versión.
+    if (result.code === 'PGRST202' || result.code === '42883') throw new Error('Falta actualizar la base del Portal. Avisale a la Administración Nacional.')
     throw new Error(result.message || 'No se pudo guardar en la base central.')
   }
   return response.status === 204 ? null : response.json().catch(() => null)
@@ -171,6 +198,10 @@ async function rest(path: string, init: RequestInit = {}) {
 
 async function allRows(filter = '') {
   const rows: Array<{ id: string; collection: string; body: any }> = []
+  if (localDoor) {
+    if (!localSpace) return rows
+    return [...localBase(localSpace), ...((await rest('rpc/local_state', { method: 'POST', body: JSON.stringify({ p_account: localSpace.id }) })) || [])]
+  }
   for (let offset = 0; ; offset += PAGE) {
     const page = await rest(`records?select=id,collection,body${filter}&order=id&offset=${offset}&limit=${PAGE}`)
     rows.push(...(page || []))
@@ -228,8 +259,14 @@ async function uploadPhoto(dataUrl: string, folder: string) {
   return path
 }
 
-const folderFor = (row: { church_id: string | null; committee_key: string | null }) =>
-  `${row.church_id || 'nacional'}/${row.committee_key || '_'}`.replace(/[^A-Za-z0-9_\-/]/g, '_')
+// Lo de los comités locales va en "local-<comité>" (el comité nacional no la puede abrir) y las fotos de
+// células en "celula-<grupo>" (de ahí las toma el programa que las pasa al Drive).
+const folderFor = (row: { collection: string; church_id: string | null; committee_key: string | null; body?: any }) => {
+  const folder = ['localActivities', 'localMoney', 'committeeReports'].includes(row.collection) ? `local-${row.committee_key}`
+    : row.collection === 'cellReports' ? `celula-${row.body?.groupId}`
+    : row.committee_key || '_'
+  return `${row.church_id || 'nacional'}/${folder}`.replace(/[^A-Za-z0-9_\-/]/g, '_')
+}
 
 // Sube las fotos nuevas de un registro y deja solo sus referencias.
 const storePhotos = (body: any, folder: string) =>
@@ -268,12 +305,23 @@ function columnsFor(collection: string, record: any, state: Data) {
     collection,
     church_id: collection === 'churches' ? record.id : record.churchId || null,
     committee_key: record.committeeKey || activity?.committeeKey || event?.committeeKey || null,
+    ...(localSpace ? { account: localSpace.id } : {}),
     body: record,
     updated_at: record.updatedAt || new Date().toISOString()
   }
 }
 
 async function upsert(rows: any[]) {
+  if (localDoor) {
+    for (const row of rows) {
+      // La base devuelve la ficha como quedó: con quién la cargó y la fecha puestas por ella.
+      row.body = await rest('rpc/local_save', {
+        method: 'POST',
+        body: JSON.stringify({ p_account: row.account || localSpace?.id, p_collection: row.collection, p_id: row.id, p_body: row.body })
+      }) || row.body
+    }
+    return
+  }
   for (let i = 0; i < rows.length; i += 500) {
     await rest('records?on_conflict=id', {
       method: 'POST',
@@ -311,7 +359,7 @@ function kv<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequ
     }
   })
 }
-const userKey = (name: string) => `${name}:${readSession()?.user.id || 'anon'}`
+const userKey = (name: string) => `${name}:${readSession()?.user.id || 'anon'}${localSpace && name === 'state' ? `:${localSpace.id}` : ''}`
 const readPending = async () => (await kv<Pending[] | undefined>('readonly', s => s.get(userKey('outbox')))) || []
 const writePending = (list: Pending[]) => kv<void>('readwrite', s => { s.put(list, userKey('outbox')) })
 
@@ -360,7 +408,7 @@ if (typeof window !== 'undefined' && cloudEnabled()) {
 // Aplica sobre los datos lo que todavía no llegó a la base, para que se vea igual que si hubiera señal.
 async function withPending(state: Data) {
   for (const item of await readPending()) {
-    if (!state[item.collection]) continue
+    if (!state[item.collection] || (localSpace && (item.row as any).account !== localSpace.id)) continue
     state[item.collection] = [...state[item.collection].filter(r => r.id !== item.record.id), await showPhotos(item.record)]
   }
   return state
@@ -414,7 +462,7 @@ export async function cloudApi(path: string, body?: any): Promise<any> {
   try {
     if (queued) throw new OfflineError()
     const stored = await sendRecord(row)
-    shown = { ...(await showPhotos(stored.body)), id: record.id }
+    shown = { ...(await showPhotos(stored.body)), id: stored.body.id || record.id }
   } catch (e) {
     if (!(e instanceof OfflineError)) throw e
     const list = [...(await readPending()), { collection, record, row, at: new Date().toISOString() }]
@@ -423,7 +471,7 @@ export async function cloudApi(path: string, body?: any): Promise<any> {
     shown = { ...(await showPhotos(record)), id: record.id }
     if (queued) void flushOutbox()
   }
-  state[collection] = [...state[collection].filter((r: { id: string }) => r.id !== record.id), shown]
+  state[collection] = [...state[collection].filter((r: { id: string }) => r.id !== record.id && r.id !== shown.id), shown]
   return shown
 }
 
@@ -472,6 +520,48 @@ export const setMemberPassword = (email: string, password: string) =>
 export const moveMember = (id: string, churchId: string) =>
   rest(`memberships?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ church_id: churchId }) })
 
+// --- Cuentas del Portal Local (las administra el pastor de cada iglesia) ---
+export type LocalMember = { id: string; email: string; kind: 'comite' | 'celula' | 'junta' | 'fotos'; church_id: string | null; committee_key: string | null; group_id: string | null; role: string; display_name: string | null; last_seen: string | null }
+
+export const listLocalMembers = async (): Promise<LocalMember[]> => (await rest('rpc/list_local_accounts', { method: 'POST', body: '{}' })) || []
+export const removeLocalMember = (id: string) => rest('rpc/remove_local_account', { method: 'POST', body: JSON.stringify({ p_id: id }) })
+
+export async function createLocalAccount(input: { username: string; password: string; kind: string; churchId?: string; committeeKey?: string; groupId?: string; role: string; displayName: string }) {
+  if (input.password.length < 8) throw new Error('La contraseña tiene que tener al menos 8 letras o números.')
+  const email = toLoginEmail(input.username)
+  let existed = false
+  try {
+    await authRequest('signup', { email, password: input.password })
+  } catch (e) {
+    if (!/ya tiene usuario/.test((e as Error).message)) throw e
+    existed = true
+  }
+  // Primero la contraseña: si el usuario es de otra iglesia, la base lo rechaza y no se toca nada.
+  if (existed) await setMemberPassword(email, input.password)
+  await rest('rpc/assign_local_account', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_email: email, p_kind: input.kind, p_church_id: input.churchId || null, p_committee_key: input.committeeKey || null,
+      p_group_id: input.groupId || null, p_role: input.role, p_display_name: input.displayName
+    })
+  })
+  return email
+}
+
+// Espacios del Portal Local de quien entró.
+export async function localSpaces(): Promise<LocalSpace[]> {
+  const key = `pn_local_spaces:${readSession()?.user.id || ''}`
+  try {
+    const spaces: LocalSpace[] = (await rest('rpc/local_spaces', { method: 'POST', body: '{}' })) || []
+    try { localStorage.setItem(key, JSON.stringify(spaces)) } catch { /* sin almacenamiento */ }
+    return spaces
+  } catch (e) {
+    const saved = (() => { try { return localStorage.getItem(key) } catch { return null } })()
+    if (e instanceof OfflineError && saved) return JSON.parse(saved)
+    throw e
+  }
+}
+
 // Cada uno puede cambiar su propia contraseña.
 export async function changeOwnPassword(password: string) {
   if (password.length < 8) throw new Error('La contraseña tiene que tener al menos 8 letras o números.')
@@ -504,7 +594,11 @@ async function fetchSpaces(): Promise<SpacesResult> {
   const session = readSession()
   if (!session) throw new Error('Tu sesión terminó.')
   const memberships: any[] = (await rest(`memberships?select=*&user_id=eq.${encodeURIComponent(session.user.id)}`)) || []
-  if (!memberships.length) throw new Error('Tu usuario todavía no tiene un espacio asignado. Pedile a la Administración Nacional que te habilite.')
+  if (!memberships.length) {
+    const local = await rest('rpc/local_spaces', { method: 'POST', body: '{}' }).catch(() => [])
+    if (local?.length) throw new Error('Tu cuenta es del Portal Local. Entrá desde el enlace que te mandó tu pastor.')
+    throw new Error('Tu usuario todavía no tiene un espacio asignado. Pedile a la Administración Nacional que te habilite.')
+  }
   const churches = (await allRows('&collection=eq.churches')).map(row => ({ ...row.body, id: row.id }))
   const churchName = (id: string) => churches.find(c => c.id === id)?.name || 'Congregación'
   const spaces: CloudSpace[] = []

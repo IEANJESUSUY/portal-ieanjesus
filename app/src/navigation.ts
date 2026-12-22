@@ -43,11 +43,11 @@ export function localGroups(type?: string, role: Role = 'full'): NavGroup[] {
     { to: '/finanzas', label: 'Dinero', short: 'Dinero', tabs: [] },
     {
       to: '/informes',
-      label: 'Informes y pedidos',
+      label: 'Informes y entregas',
       short: 'Informes',
       tabs: [
         { to: '/informes', label: 'Informes' },
-        { to: '/tareas', label: 'Pedidos de comités' }
+        { to: '/tareas', label: 'Entregas' }
       ]
     }
   ]

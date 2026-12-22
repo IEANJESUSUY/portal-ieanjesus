@@ -25,7 +25,7 @@ const QUICK_QUESTIONS = [
   '\u00bfC\u00f3mo anoto un gasto?',
   '\u00bfC\u00f3mo agrego a una persona nueva?',
   '\u00bfC\u00f3mo env\u00edo el informe del mes?',
-  '\u00bfQu\u00e9 me pidi\u00f3 un comit\u00e9?',
+  '\u00bfQu\u00e9 hay que entregar a los comit\u00e9s?',
   'Ver el tutorial otra vez'
 ]
 
@@ -35,8 +35,8 @@ function quickAnswerFor(question: string) {
   if (/tutorial|como se usa|explica|no entiendo|perdi/.test(q)) {
     return { text: 'Te muestro de nuevo c\u00f3mo se usa, paso a paso.', flow: 'tutorial', action: 'Ver el tutorial' }
   }
-  if (/comite|pedido|tarea|pidio|piden/.test(q)) {
-    return { text: 'Los pedidos de los comit\u00e9s aparecen en el Inicio. Toc\u00e1s el pedido, eleg\u00eds cu\u00e1ndo lo hicieron y, si ya pasaste lista y anotaste la ofrenda, los n\u00fameros vienen solos. Toc\u00e1s \u00abEnviar al comit\u00e9\u00bb y listo.', flow: 'requests', action: 'Ver los pedidos' }
+  if (/comite|pedido|tarea|entrega|pidio|piden/.test(q)) {
+    return { text: 'Lo que hay que entregar a los comit\u00e9s nacionales aparece en el Inicio. Toc\u00e1s la entrega, eleg\u00eds cu\u00e1ndo lo hicieron y, si ya pasaste lista y anotaste la ofrenda, los n\u00fameros vienen solos. Toc\u00e1s \u00abEnviar al comit\u00e9\u00bb y listo.', flow: 'requests', action: 'Ver las entregas' }
   }
   if (/asisten|lista|presentes|falto|falta|ausente|vino/.test(q)) {
     return { text: 'Toc\u00e1 \u00abPasar lista\u00bb, eleg\u00ed el culto y toc\u00e1 el nombre de cada persona que vino. Las visitas se suman con el bot\u00f3n +. Al final toc\u00e1 \u00abListo\u00bb.', flow: 'attendance', action: 'Pasar lista ahora' }
@@ -115,7 +115,7 @@ function answerFor(question: string) {
   }
   if (/chat|mensaje|comunicacion|contactar/.test(q)) {
     return {
-      text: 'Los mensajes se mandan por WhatsApp. En Personas, tocá el número de celular de alguien para escribirle; en Informes y en los pedidos de comités está el botón “WhatsApp” para hablar con cada iglesia.',
+      text: 'Los mensajes se mandan por WhatsApp. En Personas, tocá el número de celular de alguien para escribirle; en Informes y en las entregas está el botón “WhatsApp” para hablar con cada iglesia.',
       destination: '/personas', action: 'Abrir Personas'
     }
   }
@@ -127,12 +127,12 @@ function answerFor(question: string) {
   }
   if (/tarea|entrega|pendiente/.test(q)) {
     return {
-      text: 'Abre Tareas para revisar asignaciones, fechas límite y devoluciones pendientes. En un espacio de comité también puedes entrar a Actividades y matriz para ver su seguimiento.',
-      destination: '/tareas', action: 'Abrir Tareas'
+      text: 'En Entregas está lo que cada congregación le manda a los comités nacionales, con su fecha. En un espacio de comité, mirá Actividades.',
+      destination: '/tareas', action: 'Abrir Entregas'
     }
   }
   return {
-    text: 'Puedo orientarte con asistencia, personas, finanzas, calendario, comités, células, tareas e informes. Escribe qué quieres hacer, por ejemplo: “pasar lista” o “registrar una ofrenda”. Si prefieres, te comunico por WhatsApp con una persona.',
+    text: 'Puedo orientarte con asistencia, personas, finanzas, calendario, comités, células, entregas e informes. Escribe qué quieres hacer, por ejemplo: “pasar lista” o “registrar una ofrenda”. Si prefieres, te comunico por WhatsApp con una persona.',
     destination: undefined,
     action: undefined
   }

@@ -46,10 +46,10 @@ await run('Congregación en el celular', async ({ browser, check, watch }) => {
   // Pedidos de comités desde la ayuda
   await page.getByRole('button', { name: /Abrir ayuda rápida/ }).click()
   if (await page.getByRole('button', { name: 'Ver otras preguntas' }).count()) await page.getByRole('button', { name: 'Ver otras preguntas' }).click()
-  await page.getByRole('button', { name: /¿Qué me pidió un comité\?/ }).click()
-  await page.getByRole('button', { name: /Ver los pedidos/ }).click()
-  await page.getByText('Pedidos de los comités').first().waitFor()
-  check(true, 'la ayuda lleva a los pedidos de los comités')
+  await page.getByRole('button', { name: /¿Qué hay que entregar a los comités\?/ }).click()
+  await page.getByRole('button', { name: /Ver las entregas/ }).click()
+  await page.getByText('Entregas').first().waitFor()
+  check(true, 'la ayuda lleva a las entregas')
 
   // Pestañas de las secciones
   await nav('Personas').click()

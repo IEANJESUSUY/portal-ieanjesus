@@ -8,13 +8,13 @@ const committeeName = (key?: string) =>
   key === 'nacional' ? 'Administración Nacional' : NATIONAL_COMMITTEES.find((c: { key: string }) => c.key === key)?.name || 'Comité nacional'
 
 function statusOf(status?: string) {
-  if (status === 'Aprobada') return { text: 'Recibido ✓', tone: 'ok', action: 'Ver respuesta' }
-  if (status === 'Enviada' || status === 'Corregida') return { text: 'Respondido', tone: 'sent', action: 'Ver o cambiar' }
+  if (status === 'Aprobada') return { text: 'Recibido ✓', tone: 'ok', action: 'Ver entrega' }
+  if (status === 'Enviada' || status === 'Corregida') return { text: 'Entregado', tone: 'sent', action: 'Ver o cambiar' }
   if (status === 'Observada') return { text: 'Te piden un cambio', tone: 'warn', action: 'Corregir' }
-  return { text: 'Por responder', tone: 'open', action: 'Responder' }
+  return { text: 'Pendiente', tone: 'open', action: 'Entregar' }
 }
 
-// Lo que los comités nacionales le piden a la congregación. Responder abre el paso guiado del Inicio.
+// Lo que la congregación le entrega a los comités nacionales. Entregar abre el paso guiado del Inicio.
 export function LocalRequests({ state, assignments, onAnswer }: { state: State; assignments: Row[]; onAnswer: (id: string) => void }) {
   const open = assignments.filter(a => OPEN.includes(a.status || 'Pendiente'))
   const closed = assignments.filter(a => !OPEN.includes(a.status || 'Pendiente'))
@@ -30,7 +30,7 @@ export function LocalRequests({ state, assignments, onAnswer }: { state: State; 
           <span>{committeeName(activity?.committeeKey)}</span>
           <span className={`qm-status ${status.tone}`}>{status.text}</span>
         </div>
-        <h3>{activity?.name || a.name || 'Pedido'}</h3>
+        <h3>{activity?.name || a.name || 'Entrega'}</h3>
         <p>{activity?.instructions || activity?.description || 'El comité pide que le cuenten cómo fue esta actividad.'}</p>
         {OPEN.includes(a.status || 'Pendiente') && activity?.deadline && (
           <small className={days !== null && days < 0 ? 'late' : days !== null && days <= 7 ? 'soon' : ''}>
@@ -48,8 +48,8 @@ export function LocalRequests({ state, assignments, onAnswer }: { state: State; 
       <header className="workspace-title">
         <div>
           <span className="eyebrow">Comités nacionales</span>
-          <h2>Pedidos de los comités</h2>
-          <p>Lo que te piden y para cuándo.</p>
+          <h2>Entregas</h2>
+          <p>Lo que esperan los comités nacionales y para cuándo.</p>
         </div>
       </header>
       {open.length > 0 ? (
@@ -63,7 +63,7 @@ export function LocalRequests({ state, assignments, onAnswer }: { state: State; 
       )}
       {closed.length > 0 && (
         <details className="request-history">
-          <summary>Pedidos ya respondidos ({closed.length})</summary>
+          <summary>Ya entregadas ({closed.length})</summary>
           <div className="request-grid">{closed.map(card)}</div>
         </details>
       )}

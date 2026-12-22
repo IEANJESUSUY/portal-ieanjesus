@@ -20,6 +20,7 @@ import {
 import { personAgeCategory } from '../../shared/catalog.mjs'
 import { PHOTO } from '../utils'
 import logoSecretaria from '../assets/logo-secretaria-nacional.png'
+import { alive, localCommitteeName, requestFigures } from '../local/model'
 import { whatsappLink } from '../whatsapp'
 
 type Row = { id: string; [key: string]: any }
@@ -137,7 +138,7 @@ export function reportSourceData(state: State, church: string, period: { from: s
     metrics: {
       // Solo cuentan los encuentros que tienen lista: una actividad agendada que no se hizo no suma.
       encounters: new Set(attendance.map(list => list.eventId)).size + additionalAssignments.length,
-      attendance: attendance.reduce((sum, row) => sum + (row.people?.length || 0) + Number(row.visitors || 0), 0) + standaloneAssignments.reduce((sum, assignment) => sum + Number(assignment.attendanceCount || 0) + Number(assignment.visitorsCount || 0), 0),
+      attendance: attendance.reduce((sum, row) => sum + (row.people?.length || 0) + Number(row.visitors || 0), 0) + standaloneAssignments.reduce((sum, assignment) => sum + requestFigures(state, assignment).people + requestFigures(state, assignment).visitors, 0),
       income: sumDirection('Ingreso'),
       expenses: sumDirection('Egreso'),
       // Un bautismo del que solo se sabe el año no se cuenta en ningún mes.
@@ -153,13 +154,16 @@ export function reportSourceData(state: State, church: string, period: { from: s
   }
 }
 
+type Suggestion = { title: string; body: string; date: string; source: string; photos?: string[] }
+
 function activitySuggestions(state: State, church: string, period: { from: string; to: string }, events: Row[]) {
-  const suggestions: Array<{ title: string; body: string; date: string; source: string }> = []
-  const add = (suggestion: { title: string; body: string; date: string; source: string }) => {
+  const suggestions: Suggestion[] = []
+  const add = (suggestion: Suggestion) => {
     const key = suggestion.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
     const existing = suggestions.find(row => row.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() === key)
     if (existing) {
       if (suggestion.body && !existing.body.includes(suggestion.body)) existing.body = [existing.body, suggestion.body].filter(Boolean).join('\n\n')
+      if (suggestion.photos?.length) existing.photos = [...new Set([...(existing.photos || []), ...suggestion.photos])].slice(0, 4)
       return
     }
     suggestions.push(suggestion)
@@ -188,7 +192,29 @@ function activitySuggestions(state: State, church: string, period: { from: strin
         .filter((value, index, all): value is string => Boolean(value) && all.indexOf(value) === index)
         .join('\n\n'),
       date,
+      photos: assignment.photos || [],
       source: `Actividad enviada · ${activity?.committeeKey || assignment.committeeKey || 'Comité nacional'}`
+    })
+  }
+  // Lo que cargaron los líderes en el Portal Local. Las reuniones y los ensayos quedan en el informe del comité.
+  const loaded = (state.localActivities || []).filter(a => a.churchId === church && alive(a) && a.inReport !== 'No' && a.date >= period.from && a.date <= period.to)
+  for (const a of loaded.filter(a => !['Reunión', 'Ensayo', 'Visita'].includes(a.kind)).sort((x, y) => x.date.localeCompare(y.date))) {
+    add({
+      title: a.name,
+      body: [a.description, a.results, Number(a.attendance) ? `Asistieron ${a.attendance} personas.` : ''].filter(Boolean).join('\n\n'),
+      date: a.date,
+      photos: (a.photos || []).slice(0, 4),
+      source: localCommitteeName(a.committeeKey)
+    })
+  }
+  for (const key of new Set(loaded.filter(a => a.kind === 'Visita').map(a => a.committeeKey))) {
+    const visits = loaded.filter(a => a.kind === 'Visita' && a.committeeKey === key).sort((x, y) => x.date.localeCompare(y.date))
+    add({
+      title: `Visitas de ${localCommitteeName(key)}`,
+      body: visits.map(v => `${dateLabel(v.date)}: ${v.families || v.name}`).join('\n'),
+      date: visits[visits.length - 1].date,
+      photos: visits.flatMap(v => v.photos || []).slice(0, 4),
+      source: localCommitteeName(key)
     })
   }
   return suggestions
@@ -945,7 +971,7 @@ function ReportStudio({
       suggestion.source ? `Origen: ${suggestion.source}` : '',
       suggestion.body
     ].filter(Boolean).join('\n\n')
-    const next = [...pages, { title: suggestion.title, body, photos: [] }]
+    const next = [...pages, { title: suggestion.title, body, photos: suggestion.photos || [] }]
     setPages(next)
     setActive(next.length)
     changed()
@@ -1116,7 +1142,7 @@ function ReportStudio({
                       )}
                       <details className="report-activity-suggestions" open>
                         <summary>Agregar actividades realizadas <span>{suggestions.length}</span></summary>
-                        <p className="paper-help">Sugerencias tomadas del calendario y de tareas de comités que ya fueron enviadas.</p>
+                        <p className="paper-help">Del calendario, de las entregas y de lo que cargaron los comités en el Portal Local, con sus fotos.</p>
                         {suggestions.length ? (
                           <div className="report-suggestion-list">
                             {suggestions.map((suggestion, index) => (
@@ -1132,7 +1158,7 @@ function ReportStudio({
                               </button>
                             ))}
                           </div>
-                        ) : <p>No hay actividades especiales ni tareas completadas en este período.</p>}
+                        ) : <p>No hay actividades cargadas en este período.</p>}
                       </details>
                     </section>
                   )}

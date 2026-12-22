@@ -9,8 +9,10 @@
  *                    + subcarpeta "PDF del año" para guardar los PDF que se descargan del Portal
  *   3. Iglesias    → planilla "Iglesias y comités" con totales de personas por iglesia
  *   4. Respaldos   → copia completa de los datos: una por mes (se guardan todas) y la más reciente
+ *   5. Fotos de células → una carpeta por iglesia, año y célula. Cada foto se copia acá, se comprueba
+ *                    que esté completa y recién entonces se borra del Portal, para que no ocupe lugar.
  *
- * La llave de respaldo SOLO permite leer. No puede cambiar ni borrar nada en el Portal.
+ * La llave de respaldo SOLO permite leer. La cuenta de fotos SOLO ve las fotos de células. No puede cambiar ni borrar nada en el Portal.
  * Esta versión del archivo, sin llaves, es la que está en GitHub; la versión con las llaves
  * puestas se pega directo en script.google.com y no se comparte.
  */
@@ -19,14 +21,17 @@ const CONFIG = {
   SUPABASE_URL: 'https://esowopogkaiabgefiesj.supabase.co',
   CLAVE_PUBLICA: 'PEGAR_CLAVE_PUBLICA',
   LLAVE_RESPALDO: 'PEGAR_LLAVE_DE_RESPALDO',
+  // Cuenta creada en Configuración → Accesos al Portal Local → «Fotos de células al Drive».
+  FOTOS_USUARIO: 'fotos.drive',
+  FOTOS_CLAVE: 'PEGAR_CLAVE_DE_FOTOS',
   ZONA: 'America/Montevideo'
 }
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const SERVICIOS = ['Luz', 'Agua', 'Internet', 'Teléfono', 'Gas', 'Alquiler']
 const COMITES = {
-  jovenes: 'Comité de Jóvenes', damas: 'Comité de Damas', caballeros: 'Comité de Caballeros', ninos: 'Comité de Niños',
-  musica: 'Comité de Música', misiones: 'Comité de Misiones', evangelismo: 'Comité de Evangelismo', educacion: 'Comité de Educación'
+  escuela_dominical: 'Comité de Escuela Dominical', jovenes: 'Comité de Jóvenes', damas: 'Comité de Damas Dorcas', caballeros: 'Comité de Caballeros',
+  obra_social: 'Comité de Obra Social', misiones: 'Comité de Misiones', comunicaciones: 'Comité de Comunicaciones', musica: 'Comité de Música'
 }
 
 // ▶ Ejecutar UNA vez: crea las carpetas, programa la actualización diaria y hace la primera.
@@ -66,6 +71,56 @@ function actualizar() {
   escribirIglesias(carpetas.iglesias, datos)
   guardarRespaldo(carpetas.respaldos, registros)
   Logger.log(`Actualizado: ${registros.length} registros.`)
+  moverFotos(raiz)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fotos de células: del Portal al Drive
+
+function moverFotos(raiz) {
+  if (CONFIG.FOTOS_CLAVE.indexOf('PEGAR') === 0) {
+    Logger.log('Fotos de células: falta la clave de la cuenta de fotos en CONFIG. El resto quedó actualizado.')
+    return 0
+  }
+  const inicio = Date.now()
+  const pedir = (metodo, ruta, token, cuerpo) => UrlFetchApp.fetch(CONFIG.SUPABASE_URL + ruta, {
+    method: metodo, contentType: 'application/json', muteHttpExceptions: true,
+    headers: { apikey: CONFIG.CLAVE_PUBLICA, Authorization: `Bearer ${token}` },
+    payload: cuerpo ? JSON.stringify(cuerpo) : undefined
+  })
+  const entrada = pedir('post', '/auth/v1/token?grant_type=password', CONFIG.CLAVE_PUBLICA,
+    { email: `${CONFIG.FOTOS_USUARIO}@cuentas.ieanjesus.uy`, password: CONFIG.FOTOS_CLAVE })
+  if (entrada.getResponseCode() !== 200) throw new Error('Fotos de células: el usuario o la clave no coinciden.')
+  const token = JSON.parse(entrada.getContentText()).access_token
+  const lista = pedir('post', '/rest/v1/rpc/cell_photos_pending', token, {})
+  if (lista.getResponseCode() !== 200) throw new Error(`Fotos de células: ${lista.getContentText().slice(0, 200)}`)
+
+  const base = subcarpeta(raiz, '5. Fotos de células')
+  let movidas = 0
+  for (const foto of JSON.parse(lista.getContentText())) {
+    // Google corta los programas a los 6 minutos: lo que falte sigue mañana.
+    if (Date.now() - inicio > 4 * 60 * 1000) break
+    const ruta = foto.photo.replace('storage:', '')
+    const enlace = `/storage/v1/object/fotos/${ruta.split('/').map(encodeURIComponent).join('/')}`
+    const bajada = pedir('get', enlace.replace('/object/', '/object/authenticated/'), token)
+    if (bajada.getResponseCode() !== 200) { Logger.log(`No se pudo bajar ${ruta}`); continue }
+    const fecha = String(foto.meeting || hoy()).slice(0, 10)
+    const carpeta = subcarpeta(subcarpeta(subcarpeta(base, foto.church), fecha.slice(0, 4)), foto.cell)
+    const nombre = `${fecha} ${ruta.split('/').pop()}`
+    const contenido = bajada.getBlob().setName(nombre)
+    const tamano = contenido.getBytes().length
+    // Si ayer se copió y se cortó antes de avisar, se usa esa copia y no se duplica.
+    const previas = carpeta.getFilesByName(nombre)
+    const archivo = previas.hasNext() ? previas.next() : carpeta.createFile(contenido)
+    if (!tamano || archivo.getSize() !== tamano) { Logger.log(`Copia incompleta, se deja en el Portal: ${nombre}`); continue }
+    const aviso = pedir('post', '/rest/v1/rpc/cell_photo_moved', token,
+      { p_record: foto.record_id, p_photo: foto.photo, p_url: `https://drive.google.com/file/d/${archivo.getId()}/view` })
+    if (aviso.getResponseCode() >= 300) { Logger.log(`No se pudo anotar ${nombre}: ${aviso.getContentText().slice(0, 200)}`); continue }
+    pedir('delete', enlace, token)
+    movidas++
+  }
+  Logger.log(`Fotos de células pasadas al Drive: ${movidas}.`)
+  return movidas
 }
 
 // ---------------------------------------------------------------------------------------------

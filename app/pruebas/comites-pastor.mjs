@@ -1,0 +1,83 @@
+// El pastor, en el Portal Nacional, ve y corrige lo que cargan los líderes, y lo usa en su informe.
+import { desktop, openDemo, phone, run, shots } from './utiles.mjs'
+
+await run('Comités: lo que ve el pastor', async ({ browser, check, watch }) => {
+  const page = await (await browser.newContext(phone)).newPage()
+  page.setDefaultTimeout(8000)
+  watch(page)
+  const button = name => page.getByRole('button', { name })
+  const go = hash => page.evaluate(h => { location.hash = h }, `#${hash}`)
+  const shot = name => page.screenshot({ path: `${shots}pastor-${name}.png`, fullPage: true, animations: 'disabled' })
+  const fits = async what => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${what}: nada se sale de costado`)
+
+  await openDemo(page, /Congregación Maldonado/)
+  await page.getByRole('button', { name: /Los comités cargaron/ }).click()
+  await page.getByRole('heading', { name: 'Comités', exact: true }).waitFor()
+  check(true, 'el Inicio avisa lo que cargaron los comités y lleva ahí')
+  await page.waitForTimeout(400)
+  await shot('comites')
+  await fits('Comités')
+  check(await page.getByText(/cargó Ana Muestra/).first().isVisible(), 'se ve quién cargó cada cosa')
+
+  await button(/^Damas Dorcas/).click()
+  await page.getByRole('heading', { name: 'Comité de Damas Dorcas' }).waitFor()
+  await shot('damas')
+  await fits('Un comité')
+  check(await page.getByText('Venta de empanadas').isVisible(), 've el dinero del comité, aparte del de la congregación')
+
+  await page.locator('.lp-item', { has: page.locator('strong', { hasText: 'Culto de la familia' }) }).click()
+  await page.locator('textarea').first().fill('Dos familias nuevas, corregido por el pastor.')
+  await button('Guardar').click()
+  await button('Volver al comité').click()
+  await page.locator('.lp-item', { has: page.locator('strong', { hasText: 'Culto de la familia' }) }).click()
+  check((await page.locator('textarea').evaluateAll(l => l.map(t => t.value))).some(v => v.includes('corregido por el pastor')), 'el pastor corrige una actividad')
+  await button('Volver').click()
+
+  await button('Informe', { exact: true }).first().click()
+  await page.getByText('Así va a salir').waitFor()
+  await fits('Informe del comité')
+  await shot('informe-comite')
+  await page.evaluate(() => { window.print = () => { window.printed = true } })
+  await button('Imprimir o guardar PDF').click()
+  await page.waitForFunction(() => window.printed)
+  const expected = await page.locator('#report-print-root .inf-page:not(.inf-measure)').count()
+  const pdf = await page.pdf({ path: `${shots}pastor-informe-comite.pdf`, preferCSSPageSize: true, printBackground: true })
+  const sheets = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length
+  check(sheets === expected, `desde el Portal Nacional imprime solo las hojas del informe (${sheets})`)
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await button('Volver').click()
+  await button('Accesos').click()
+  await page.getByRole('heading', { name: 'Accesos al Portal Local' }).waitFor()
+  await page.waitForTimeout(200)
+  check(await page.getByLabel('Usuario').inputValue() === 'damas.maldonado', 'sugiere el usuario damas.maldonado')
+  await fits('Accesos')
+  await shot('accesos')
+
+  // Células: lo que contó el líder, con sus números
+  await go('/celulas')
+  await page.getByText('Informes, fotos y novedades').scrollIntoViewIfNeeded()
+  await fits('Células')
+  await shot('celulas')
+  await page.locator('.cc-news .lp-item').first().click()
+  await page.getByText('Hermanos bautizados').waitFor()
+  check(true, 'abre el informe de una célula para corregirlo')
+
+  // Informe mensual del pastor
+  await go('/informes?crear=monthly')
+  const suggestion = page.locator('.report-suggestion-list button', { hasText: 'Culto de la familia' })
+  if (!(await suggestion.count())) await page.getByRole('button', { name: /Actividades/ }).first().click().catch(() => {})
+  await suggestion.first().waitFor({ state: 'attached' })
+  check(await page.locator('.report-suggestion-list button', { hasText: 'Damas Dorcas' }).count() > 0, 'lo de los comités aparece para sumarlo al informe del pastor')
+
+  // En la computadora
+  const wide = await (await browser.newContext(desktop)).newPage()
+  watch(wide)
+  await openDemo(wide, /Congregación Maldonado/)
+  await wide.evaluate(() => { location.hash = '#/comites' })
+  await wide.getByRole('button', { name: /^Damas Dorcas/ }).waitFor()
+  await wide.waitForTimeout(400)
+  await wide.screenshot({ path: `${shots}pastor-comites-pc.png`, fullPage: true })
+  await wide.getByRole('button', { name: /^Damas Dorcas/ }).click()
+  await wide.waitForTimeout(300)
+  await wide.screenshot({ path: `${shots}pastor-damas-pc.png`, fullPage: true })
+})

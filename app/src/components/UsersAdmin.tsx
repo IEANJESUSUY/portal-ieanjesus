@@ -2,16 +2,11 @@ import { FormEvent, useEffect, useState } from 'react'
 import { ArrowRightLeft, KeyRound, MessageCircle, Trash2, UserPlus } from 'lucide-react'
 import { NATIONAL_COMMITTEES } from '../../shared/catalog.mjs'
 import { ACCOUNT_DOMAIN, assignMember, createAccount, listMembers, loginName, moveMember, removeMember, setMemberPassword, type Member } from '../cloud'
+import { LocalAccounts } from '../local/LocalAccounts'
+import { suggestPassword } from '../passwords'
 import { normalizeText, type State } from '../utils'
 
 const slug = (text: string) => normalizeText(text).replace(/congregacion|iglesia|lugar de predicacion/g, '').trim().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '')
-
-// Contraseña fácil de dictar o escribir: dos palabras y cuatro números (ej. gozo-roca-4821).
-function suggestPassword() {
-  const words = ['luz', 'paz', 'gozo', 'roca', 'vid', 'pan', 'sal', 'fe', 'cielo', 'monte', 'rio', 'olivo']
-  const n = crypto.getRandomValues(new Uint32Array(3))
-  return `${words[n[0] % words.length]}-${words[n[1] % words.length]}-${String(1000 + (n[2] % 9000))}`
-}
 
 const shareText = (user: string, password: string, space: string) =>
   `Portal IEANJESÚS · ${space}\nUsuario: ${user}\nContraseña: ${password}\nEntrá desde ${location.origin}${location.pathname} y, si querés, cambiá la contraseña en Configuración.`
@@ -98,6 +93,7 @@ export function UsersAdmin({ state, churchId }: { state: State; churchId?: strin
   }
 
   return (
+    <>
     <div className="restore-box users-admin">
       <h3>Usuarios y permisos</h3>
       <p>
@@ -231,5 +227,7 @@ export function UsersAdmin({ state, churchId }: { state: State; churchId?: strin
       </ul>
       {isNational && <p className="section-help"><ArrowRightLeft size={14} /> Si un pastor cambia de iglesia, se lo pasa con «Cambiar de iglesia». Las cuentas de Secretaría y Tesorería quedan en su congregación.</p>}
     </div>
+    <LocalAccounts state={state} churchId={churchId} />
+    </>
   )
 }

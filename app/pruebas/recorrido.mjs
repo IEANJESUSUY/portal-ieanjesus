@@ -93,14 +93,14 @@ await run('Recorrido completo de una congregación', async ({ browser, check, wa
 
   // --- Pedido de un comité: responder ---
   await go(page, '/tareas')
-  const answer = page.locator('.request-card button', { hasText: 'Responder' }).first()
+  const answer = page.locator('.request-card button', { hasText: 'Entregar' }).first()
   if (await answer.count()) {
     await answer.click()
     await page.getByPlaceholder(/Fue de bendición/).fill('Respuesta del recorrido de prueba')
     await page.locator('.qm-photo input[type=file]').setInputFiles(photo)
     await page.locator('.qm-request-photos img').first().waitFor()
     await page.getByRole('button', { name: /Enviar al comité/ }).click()
-    await page.getByText('¡Respuesta enviada!').waitFor()
+    await page.getByText('¡Entregado!').waitFor()
     check(true, 'responde un pedido de comité con texto y foto')
     await page.getByRole('button', { name: 'Volver al inicio' }).click()
   } else {
@@ -142,13 +142,13 @@ await run('Pedido de comité de punta a punta', async ({ browser, check, watch }
   await go(page, '/tareas')
   const card = page.locator('.request-card', { hasText: 'Pedido del recorrido' })
   await card.waitFor()
-  check(true, 'la congregación ve el pedido nuevo en «Pedidos de los comités»')
-  await card.getByRole('button', { name: /Responder/ }).click()
+  check(true, 'la congregación ve el pedido nuevo en «Entregas»')
+  await card.getByRole('button', { name: /Entregar/ }).click()
   await page.getByPlaceholder(/Fue de bendición/).fill('Lo hicimos el domingo, vinieron 30.')
   await page.locator('.qm-photo input[type=file]').setInputFiles(await testPhoto(browser))
   await page.locator('.qm-request-photos img').first().waitFor()
   await page.getByRole('button', { name: /Enviar al comité/ }).click()
-  await page.getByText('¡Respuesta enviada!').waitFor()
+  await page.getByText('¡Entregado!').waitFor()
   check(true, 'la congregación responde con texto y foto')
 
   await switchTo(/Administración Nacional/)

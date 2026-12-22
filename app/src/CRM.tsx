@@ -59,6 +59,9 @@ import { LocalChurchCommitteesView, NationalAdminCommitteesView } from './compon
 import { QuickMode, requestQuickFlow } from './components/QuickMode'
 import { LocalRequests } from './components/LocalRequests'
 import { SectionTabs } from './components/SectionTabs'
+import { CellNews } from './local/CellNews'
+import { ChurchCommittees } from './local/ChurchCommittees'
+import { alive, requestFigures } from './local/model'
 
 import { type Row, type State, money, today, label, normalizeText, formatDate, plural, committeeLabel, findPossibleDuplicates, lastDateForWeekday, WEEKDAYS, compressPhoto, compressFor } from './utils'
 import { TABLE_ACCEPT, fetchGoogleSheet, readTableFile, sheetDate } from './tables'
@@ -3497,6 +3500,7 @@ function CellGroupsDashboard({
         report => report.groupId === group.id && report.weekStart === weekStart && report.weekEnd === weekEnd
       )
       await save('cellReports', {
+        ...(previous || {}),
         id: previous?.id || '',
         name: `${group.name} · ${weekStart} a ${weekEnd}`,
         churchId: group.churchId,
@@ -3508,8 +3512,8 @@ function CellGroupsDashboard({
         children: reportDraft.children || '0',
         offering: reportDraft.offering || '0',
         leader: reportDraft.leader,
-        source: 'Carga local',
-        notes: ''
+        source: previous?.source || 'Carga local',
+        notes: previous?.notes || ''
       })
       setReportOpen(false)
       setReportDraft(current => ({ ...current, adults: '', visitors: '', children: '', offering: '', leader: '' }))
@@ -3863,6 +3867,7 @@ function CellGroupsDashboard({
         </div>
       </section>}
 
+      {showLocalDetails && <CellNews state={state} reports={reports} save={save} />}
       {reportOpen && (
         <div className="modal-backdrop">
           <div className="person-modal cell-modal" role="dialog" aria-modal="true" aria-label="Cargar informe semanal">
@@ -4242,7 +4247,7 @@ function Reports({
               <span className="eyebrow">Desempeño por congregación</span>
               <h3>Actividades, asistencia y respuestas del {committeeInfo.name}</h3>
               <p>
-                Resumen segmentado por iglesia: participación en eventos del comité, devoluciones enviadas y aportes recibidos.
+                Resumen segmentado por iglesia: participación en eventos del comité, entregas y aportes recibidos.
               </p>
             </div>
             {selectedCommitteeChurchId && (
@@ -4261,7 +4266,7 @@ function Reports({
               const chDone = chAssignments.filter(a => ['Enviada', 'Aprobada'].includes(a.status)).length
               const chPending = chAssignments.length - chDone
               const chAtt = chAssignments.reduce(
-                (s, a) => s + Number(a.attendanceCount || 0) + Number(a.visitorsCount || 0),
+                (s, a) => { const f = requestFigures(state, a); return s + f.people + f.visitors },
                 0
               )
               const chFunds = tx
@@ -4693,7 +4698,7 @@ function CongregationReturnForm({
     <dialog open className="record-dialog" style={{ zIndex: 90 }}>
       <div className="record-heading">
         <div>
-          <span className="eyebrow">Devolución Congregacional</span>
+          <span className="eyebrow">Entrega</span>
           <h2>{activity.name}</h2>
           <p style={{ margin: '4px 0 0', fontSize: '.88rem', color: '#68726a' }}>
             Fecha límite de entrega: <strong>{activity.deadline}</strong> · Modalidad: {activity.dateMode}
@@ -4963,7 +4968,7 @@ function CongregationReturnForm({
           Guardar borrador
         </button>
         <button type="button" className="primary-action" onClick={() => submit('Enviada')} disabled={busy}>
-          {busy ? 'Enviando…' : 'Enviar devolución al comité nacional'}
+          {busy ? 'Enviando…' : 'Entregar al comité nacional'}
         </button>
       </div>
     </dialog>
@@ -5176,7 +5181,7 @@ function CommitteeWorkspaceView({
 
   // Asistencia acumulada de las entregas y eventos de este comité
   const totalAttendance = assignments.reduce(
-    (s, a) => s + (Number(a.attendanceCount) || 0) + (Number(a.visitorsCount) || 0),
+    (s, a) => { const f = requestFigures(state, a); return s + f.people + f.visitors },
     0
   )
   const submittedAssignments = assignments.filter(a => ['Enviada', 'Aprobada', 'Corregida'].includes(a.status)).length
@@ -5355,7 +5360,7 @@ function CommitteeWorkspaceView({
           <h2>{committee.name}</h2>
           <p>
             {mode === 'operativo'
-              ? 'Actividades, pedidos a las congregaciones y asistencia.'
+              ? 'Actividades, entregas de las congregaciones y asistencia.'
               : 'Lo que vence, cómo responde cada congregación y la agenda.'}
           </p>
           <div className="committee-hero-meta">
@@ -5408,7 +5413,7 @@ function CommitteeWorkspaceView({
           className={`committee-nav-tab ${activeTab === 'asignaciones' ? 'active' : ''}`}
           onClick={() => setActiveTab('asignaciones')}
         >
-          Pedidos y respuestas ({assignments.length})
+          Entregas ({assignments.length})
         </button>
         <button
           className={`committee-nav-tab ${activeTab === 'asistencia' ? 'active' : ''}`}
@@ -5442,7 +5447,7 @@ function CommitteeWorkspaceView({
                 <span>Cumplimiento nacional</span>
                 <strong>{completionRate}%</strong>
                 <small>
-                  {submittedAssignments} de {assignments.length} devoluciones recibidas
+                  {submittedAssignments} de {assignments.length} entregas recibidas
                 </small>
               </div>
               <div className="progress-track">
@@ -5454,7 +5459,7 @@ function CommitteeWorkspaceView({
               <div>
                 <span>Por completar</span>
                 <strong>{pendingAssignments}</strong>
-                <small>devoluciones requieren seguimiento</small>
+                <small>entregas pendientes</small>
               </div>
             </article>
             <article className="overview-card">
@@ -5746,7 +5751,7 @@ function CommitteeWorkspaceView({
           <div className="section-heading">
             <div>
               <span className="eyebrow">Matriz por congregación</span>
-              <h3>Asignaciones y devoluciones recibidas</h3>
+              <h3>Entregas de las congregaciones</h3>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <select
@@ -5793,7 +5798,7 @@ function CommitteeWorkspaceView({
                       <td>
                         <span className={`status-badge ${st}`}>{aa.status}</span>
                       </td>
-                      <td>{aa.attendanceCount ? `${aa.attendanceCount} (+${aa.visitorsCount || 0})` : '—'}</td>
+                      <td>{(f => (f.people || f.visitors ? `${f.people} (+${f.visitors})` : '—'))(requestFigures(state, aa))}</td>
                       <td>{fin.totalSent ? money(fin.totalSent) : '—'}</td>
                       <td>{aa.photos?.length ? `${aa.photos.length} foto${aa.photos.length === 1 ? '' : 's'}` : '0'}</td>
                       <td>
@@ -6305,7 +6310,7 @@ function CommitteeWorkspaceView({
               )}
 
               <label>
-                <span>Fecha límite para enviar devolución *</span>
+                <span>Fecha límite para la entrega *</span>
                 <input
                   type="date"
                   required
@@ -6432,7 +6437,9 @@ export default function CRM({
   const location = useLocation()
   const path = location.pathname
   const navigate = useNavigate()
-  const [state, setState] = useState<State | null>(null)
+  const [stored, setState] = useState<State | null>(null)
+  // Un informe de célula borrado en el Portal Local queda guardado, pero no se cuenta ni se muestra.
+  const state = useMemo(() => (stored?.cellReports?.some(r => !alive(r)) ? { ...stored, cellReports: stored.cellReports.filter(alive) } : stored), [stored])
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [editor, setEditor] = useState<{ collection: string; row: Row } | null>(null)
@@ -6482,6 +6489,18 @@ export default function CRM({
   useEffect(() => {
     load()
   }, [isDemoMode, cloudEnabled() ? currentUser?.username : ''])
+  // Al volver a la aplicación se traen las novedades que cargaron otros, sin molestar a quien está escribiendo.
+  const loadedAt = useRef(Date.now())
+  useEffect(() => {
+    const refresh = async () => {
+      const typing = document.querySelector('dialog[open], [role=dialog], .qm-flow') || document.activeElement?.matches('input, textarea, select')
+      if (document.hidden || isDemoMode || !cloudEnabled() || !currentUser || typing || Date.now() - loadedAt.current < 120_000) return
+      loadedAt.current = Date.now()
+      try { setState(await api('state')) } catch { /* sigue con lo que ya tenía */ }
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [isDemoMode, currentUser?.username])
   useEffect(() => {
     setQuery(new URLSearchParams(location.search).get('q') || '')
   }, [path, location.search])
@@ -6576,6 +6595,9 @@ export default function CRM({
         'monthlyReports',
         'groups',
         'cellReports',
+        'localActivities',
+        'localMoney',
+        'committeeReports',
         'designRequests',
         'socialMetrics'
       ].includes(collection)
@@ -6603,7 +6625,7 @@ export default function CRM({
     if (wsType === 'national_admin') {
       const localCollections = new Set([
         'people', 'families', 'transactions', 'serviceSchedules', 'groups', 'cellReports',
-        'designRequests', 'socialMetrics', 'committeeMembers', 'attendance'
+        'localActivities', 'localMoney', 'committeeReports', 'designRequests', 'socialMetrics', 'committeeMembers', 'attendance'
       ])
       if (localCollections.has(collection)) {
         throw new Error('Este dato se administra desde el espacio de la congregación correspondiente.')
@@ -6950,15 +6972,31 @@ export default function CRM({
             state={state}
             onSaveRecord={save}
           />
-        ) : (
-          <LocalChurchCommitteesView
-            state={state}
-            scope={activeScope}
-            workspaceName={currentWorkspace?.name || 'Congregación'}
-            onEditGroup={row => setEditor({ collection: 'groups', row })}
-            onOpenReturnForm={assignment => requestQuickFlow(`pedido:${assignment.id}`, navigate)}
-          />
-        )
+        ) : (() => {
+          const cards = (
+            <LocalChurchCommitteesView
+              state={state}
+              scope={activeScope}
+              workspaceName={currentWorkspace?.name || 'Congregación'}
+              onEditGroup={row => setEditor({ collection: 'groups', row })}
+              onOpenReturnForm={assignment => requestQuickFlow(`pedido:${assignment.id}`, navigate)}
+            />
+          )
+          if (wsType !== 'church') return cards
+          return (
+            <ChurchCommittees
+              key={activeScope}
+              state={state}
+              churchId={activeScope}
+              churchName={currentWorkspace?.name || 'Congregación'}
+              save={save}
+              canGiveAccess={role === 'full'}
+              onOpenRequest={assignment => requestQuickFlow(`pedido:${assignment.id}`, navigate)}
+            >
+              {cards}
+            </ChurchCommittees>
+          )
+        })()
       ) : wsType === 'national_committee' && path === '/' ? (
         <CommitteeWorkspaceView
           committeeKey={currentWorkspace.committeeKey || 'jovenes'}
