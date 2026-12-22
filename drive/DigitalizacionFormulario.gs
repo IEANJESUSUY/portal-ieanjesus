@@ -1,9 +1,9 @@
-// CENSO DE LA IGLESIA · crea el formulario de Google solo, con todas las preguntas y la hoja de respuestas.
+// DIGITALIZACIÓN IEANJESÚS URUGUAY · crea el formulario de Google solo, con todas las preguntas y la hoja de respuestas.
 //
 // Cómo se usa (una sola vez, con la cuenta de Google de la iglesia):
 //   1. Entrá a https://script.google.com y tocá "Nuevo proyecto".
 //   2. Borrá lo que aparece, pegá TODO este archivo y tocá el disquete (Guardar).
-//   3. Arriba, elegí la función "crearCenso" y tocá "Ejecutar". Google pide permiso: aceptá.
+//   3. Arriba, elegí la función "crearFormulario" y tocá "Ejecutar". Google pide permiso: aceptá.
 //   4. Abajo, en "Registro de ejecución", aparecen el enlace para mandar por WhatsApp y el de la hoja.
 //
 // Las respuestas se pasan al Portal con Personas → Importar del formulario. El Portal reconoce cada
@@ -12,15 +12,16 @@
 // La hoja de respuestas tiene teléfonos y datos de niños: NO la compartas con "cualquier persona con el
 // enlace". Para importar, descargala como CSV.
 
-var IGLESIA = 'IEANJESÚS Maldonado'
+var NOMBRE = 'Digitalización IEANJESÚS Uruguay'
+var IGLESIA = 'Congregación Maldonado'
 var CELULAS = ['Barrio Hipódromo', 'La Milagrosa', 'Cerro Pelado', 'Centro', 'Cuñetti', 'Ciudad de Rocha', 'Maldonado Nuevo', 'Barrio Norte']
 var COMITES = ['Damas Dorcas', 'Caballeros', 'Jóvenes', 'Escuela Dominical', 'Obra Social', 'Misiones', 'Música', 'Comunicaciones', 'Junta Local']
 var HIJOS = 5
 var PRIVACIDAD = 'https://ieanjesusuy.github.io/portal-ieanjesus/privacidad.html'
 
-function crearCenso() {
-  var form = FormApp.create('Censo de la iglesia · ' + IGLESIA)
-  form.setDescription('¡Dios te bendiga! Queremos conocerte y acompañarte mejor. Lleva unos 3 minutos.\n\n' +
+function crearFormulario() {
+  var form = FormApp.create(NOMBRE)
+  form.setDescription(IGLESIA + '\n\n¡Dios te bendiga! Queremos conocerte y acompañarte mejor. Lleva unos 3 minutos.\n\n' +
     'Cada persona de 18 años o más completa el suyo. A los menores los anota su papá, su mamá o quien los tiene a cargo, en la parte "Tus hijos".')
   form.setCollectEmail(false)
   form.setLimitOneResponsePerUser(false)
@@ -79,7 +80,7 @@ function crearCenso() {
   tieneHijos.setChoices([tieneHijos.createChoice('Sí', paginaHijos), tieneHijos.createChoice('No', paginaFinal)])
 
   // La hoja donde caen las respuestas, con las fechas como se escriben en Uruguay.
-  var hoja = SpreadsheetApp.create('Respuestas · Censo ' + IGLESIA)
+  var hoja = SpreadsheetApp.create('Respuestas · ' + NOMBRE + ' · ' + IGLESIA)
   try { hoja.setSpreadsheetLocale('es_UY') } catch (e) { hoja.setSpreadsheetLocale('es_ES') }
   hoja.setSpreadsheetTimeZone('America/Montevideo')
   form.setDestination(FormApp.DestinationType.SPREADSHEET, hoja.getId())

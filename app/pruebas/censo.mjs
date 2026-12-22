@@ -1,4 +1,4 @@
-// Censo: ejecuta drive/CensoFormulario.gs con un Google simulado y usa SUS preguntas como títulos de la
+// Digitalización: ejecuta drive/DigitalizacionFormulario.gs con un Google simulado y usa SUS preguntas como títulos de la
 // planilla. Así, si alguien cambia una pregunta y el Portal deja de reconocerla, esta prueba falla.
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
@@ -28,7 +28,7 @@ export function buildForm() {
     SpreadsheetApp: { create: () => ({ setSpreadsheetLocale() {}, setSpreadsheetTimeZone() {}, getId: () => 'x', getUrl: () => 'https://hoja' }) },
     Logger: { log: t => logs.push(t) }
   })
-  vm.runInContext(readFileSync(new URL('../../drive/CensoFormulario.gs', import.meta.url), 'utf8') + '\ncrearCenso()', context)
+  vm.runInContext(readFileSync(new URL('../../drive/DigitalizacionFormulario.gs', import.meta.url), 'utf8') + '\ncrearFormulario()', context)
   return { items, logs, published, titles: items.filter(i => !['página', 'título'].includes(i.type)).map(i => i.title) }
 }
 
@@ -49,7 +49,7 @@ export const answers = titles => {
   return [['Marca temporal', ...titles], ...rows.map((r, i) => [`21/12/2026 20:1${i}:00`, ...titles.map(t => r[t] || '')])].map(r => r.map(v => `"${v}"`).join(',')).join('\n')
 }
 
-if (process.argv[1].endsWith('censo.mjs')) await run('Censo: del formulario de Google al Portal', async ({ browser, check, watch }) => {
+if (process.argv[1].endsWith('censo.mjs')) await run('Digitalización: del formulario de Google al Portal', async ({ browser, check, watch }) => {
   const form = buildForm()
   const go = title => form.items.find(i => i.title === title).choices.map(c => c.page?.item.title)
   check(form.published && form.logs.join().includes('https://forms/ver'), 'el programa crea el formulario, lo publica y muestra el enlace')

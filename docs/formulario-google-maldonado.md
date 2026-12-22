@@ -1,7 +1,7 @@
-# Censo de la iglesia · formulario de Google
+# Digitalización IEANJESÚS Uruguay · formulario de Google
 
 Un formulario para que cada hermano o visita cargue sus datos y los de sus hijos. El formulario se crea solo
-con el programa [CensoFormulario.gs](../drive/CensoFormulario.gs) y las respuestas se pasan al Portal con
+con el programa [DigitalizacionFormulario.gs](../drive/DigitalizacionFormulario.gs) y las respuestas se pasan al Portal con
 **Personas → Importar del formulario**.
 
 ## Crear el formulario (una sola vez, 5 minutos)
@@ -9,8 +9,8 @@ con el programa [CensoFormulario.gs](../drive/CensoFormulario.gs) y las respuest
 Hacelo en la computadora, con la **cuenta de Google de la iglesia** (los datos quedan en esa cuenta).
 
 1. Entrá a <https://script.google.com> y tocá **Nuevo proyecto**.
-2. Borrá lo que aparece, pegá todo el archivo `CensoFormulario.gs` y tocá el disquete (**Guardar**).
-3. Arriba, al lado de «Depurar», tiene que decir `crearCenso`. Tocá **Ejecutar**.
+2. Borrá lo que aparece, pegá todo el archivo `DigitalizacionFormulario.gs` y tocá el disquete (**Guardar**).
+3. Arriba, al lado de «Depurar», tiene que decir `crearFormulario`. Tocá **Ejecutar**.
 4. Google pide permiso: **Revisar permisos** → elegí la cuenta → **Configuración avanzada** → **Ir a … (no seguro)** →
    **Permitir**. Dice «no seguro» porque el programa es propio y no pasó por la revisión de Google.
 5. Abajo aparecen tres enlaces: el **de WhatsApp**, el de editar y el de la hoja de respuestas.
@@ -38,7 +38,7 @@ Podés cambiar las aclaraciones, pero dejá el texto de las preguntas: el Portal
 
 ## Mensaje para el grupo de WhatsApp
 
-> 🙏 ¡Dios les bendiga, hermanos! Estamos haciendo el censo de la iglesia para conocernos y acompañarnos mejor.
+> 🙏 ¡Dios les bendiga, hermanos! Estamos haciendo la *Digitalización IEANJESÚS Uruguay* para conocernos y acompañarnos mejor.
 > Lleva unos 3 minutos. Cada persona de 18 años o más completa el suyo, y los papás anotan a sus hijos ahí mismo.
 > Si a algún hermano mayor le cuesta, ¡ayudémoslo a completarlo!
 > 👉 [enlace del formulario]

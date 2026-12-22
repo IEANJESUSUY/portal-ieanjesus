@@ -50,7 +50,7 @@ function splitName(full: string, surnames: string[]) {
   return { name: parts.slice(0, cutAt).join(' '), surname: parts.slice(cutAt).join(' ') || surnames[0] || '' }
 }
 
-// Lo que el censo le agrega a una ficha que ya estaba: solo completa lo vacío, nunca pisa lo que hay.
+// Lo que el formulario le agrega a una ficha que ya estaba: solo completa lo vacío, nunca pisa lo que hay.
 const FILL = ['phone', 'birthday', 'gender', 'neighborhood', 'address', 'maritalStatus', 'role', 'dataConsent']
 function missingData(existing: Row, person: Row) {
   const keys = FILL.filter(key => person[key] && !existing[key])
@@ -279,7 +279,7 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
         const old = (state.families || []).find(f => f.id === plan.familyId)
         const listed = new Set((old?.members || []).map((m: any) => m.personId))
         const family = await save('families', {
-          ...(old || { id: '', name: plan.name, churchId: scope, zone: plan.zone || 'Sin barrio', address: plan.address, notes: 'Creada al importar el censo.' }),
+          ...(old || { id: '', name: plan.name, churchId: scope, zone: plan.zone || 'Sin barrio', address: plan.address, notes: 'Creada al importar el formulario.' }),
           members: [...(old?.members || []), ...people.filter(m => !listed.has(m.row.id)).map(m => ({ personId: m.row.id, role: m.role }))]
         })
         for (const { row, role } of people) if (!row.familyId) await save('people', { ...row, familyId: family.id, familyRole: row.familyRole || role })
