@@ -15,6 +15,16 @@
 var NOMBRE = 'Digitalización IEANJESÚS Uruguay'
 // Todas las iglesias y lugares de predicación, uno por renglón, como se llaman en el Portal.
 var IGLESIAS = [
+  'Artigas',
+  'Salto',
+  'Tacuarembó',
+  'Aceguá',
+  'Melo',
+  'Treinta y Tres',
+  'La Paz',
+  'Curva de Maroñas',
+  'Montevideo El Cerro',
+  'Maldonado I'
 ]
 var AREAS = ['Escuela Dominical', 'Jóvenes', 'Damas Dorcas', 'Caballeros', 'Obra Social', 'Misiones', 'Música', 'Comunicaciones']
 var HIJOS = 8
