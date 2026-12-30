@@ -25,7 +25,7 @@ begin
   end if;
   if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) < 1 then raise exception 'La hoja llegó vacía'; end if;
   if jsonb_array_length(p_rows) > 20000 or pg_column_size(p_rows) > 20000000 then raise exception 'La hoja es demasiado grande'; end if;
-  update form_sheet set rows = p_rows, updated_at = now();
+  update form_sheet set rows = p_rows, updated_at = now() where id = 1;  -- Supabase rechaza un update sin where
   return jsonb_array_length(p_rows) - 1;
 end $$;
 
@@ -41,7 +41,7 @@ grant execute on function public.form_push(text, jsonb) to anon;
 grant execute on function public.form_rows() to authenticated;
 
 -- La llave se inventa sola la primera vez y se muestra UNA vez: copiala y pegala en el programa de Google.
--- ¿Se perdió? Ejecutá «delete from public.form_sheet;» y volvé a pegar este archivo: sale una nueva
+-- ¿Se perdió? Ejecutá «delete from public.form_sheet where id = 1;» y volvé a pegar este archivo: sale una nueva
 -- (las respuestas siguen en la hoja y se vuelven a mandar).
 with nueva as materialized (select encode(extensions.gen_random_bytes(24), 'hex') as llave),
 guardada as (

@@ -42,6 +42,7 @@ const server = createServer(async (req, res) => {
 await run('El formulario verdadero, unido al Portal', async ({ browser, check, watch }) => {
   const base = await realBase()
   const sql = readFileSync(fileURLToPath(new URL('../supabase/formulario.sql', import.meta.url)), 'utf8')
+  check(!(sql.replace(/--.*$/gm, '').match(/\b(update form_sheet|delete from)\b[^;]*;/g) || []).some(q => !/\bwhere\b/i.test(q)), 'ningún cambio va sin WHERE (Supabase los rechaza)')
   const pegar = async () => Object.values((await base.db.exec(sql)).at(-1).rows[0])[0]
   const llave = await pegar()
   check(/^[0-9a-f]{48}$/.test(llave) && /Ya estaba/.test(await pegar()), 'al pegar el SQL sale la llave una sola vez; pegarlo de nuevo no la cambia')
