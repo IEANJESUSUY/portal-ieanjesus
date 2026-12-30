@@ -122,7 +122,7 @@ $$;
 create or replace function public.church_can_read(p_church text, p_collection text, p_body jsonb) returns boolean
 language sql stable security definer set search_path = public as $$
   select case role_kind(church_role(p_church))
-    when 'tesoreria' then p_collection in ('transactions', 'monthlyReports', 'churches', 'events', 'groups', 'serviceSchedules', 'activityAssignments')
+    when 'tesoreria' then p_collection in ('transactions', 'monthlyReports', 'churches', 'events', 'groups', 'serviceSchedules', 'activityAssignments', 'serviceBills')
     when 'secretaria' then not (p_collection = 'transactions' and p_body->>'category' = 'Diezmo')
     else true end
 $$;
@@ -130,7 +130,7 @@ $$;
 create or replace function public.church_can_write(p_church text, p_collection text, p_body jsonb) returns boolean
 language sql stable security definer set search_path = public as $$
   select case role_kind(church_role(p_church))
-    when 'tesoreria' then p_collection = 'transactions'
+    when 'tesoreria' then p_collection in ('transactions', 'serviceBills')
     when 'secretaria' then p_collection not in ('churches', 'nationalActivities') and not (p_collection = 'transactions' and p_body->>'category' = 'Diezmo')
     else p_collection <> 'nationalActivities' end
 $$;
@@ -384,7 +384,8 @@ begin
     raise exception 'No podés cambiar la contraseña de esa cuenta.';
   end if;
   update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf')), updated_at = now() where id = v_user;
-  -- Cierra la sesión en todos los celulares donde estaba abierta esa cuenta.
+  -- Cierra la sesión en todos los celulares donde estaba abierta esa cuenta, y ya no les llegan avisos.
+  delete from public.push_subscriptions where user_id = v_user;
   begin
     delete from auth.sessions where user_id = v_user;
   exception when others then null;
@@ -737,11 +738,440 @@ begin
     from public.records r order by r.id offset greatest(p_offset, 0) limit least(greatest(p_limit, 1), 1000);
 end $$;
 
--- 6c. Quién puede llamar cada función ------------------------------------------------------------
+-- 6c. Avisos en el celular ------------------------------------------------------------------------
+-- Llegan aunque el Portal esté cerrado. La base decide a quién le toca cada aviso (así los datos no
+-- salen de acá) y la función "avisos" (supabase/functions/avisos) solo los manda. Cada 5 minutos
+-- avisos_tick() mira si hay algo para mandar; si no hay nada, no hace nada.
+--   · Un aviso no se repite (push_sent) y no llega si la persona ya hizo lo que tenía que hacer.
+--   · Como mucho 2 por día por persona; si hay varios juntos, van en uno. La lista del culto va aparte.
+--   · Nunca llevan montos. Nombres de hermanos: solo a pastor, secretaría y junta.
+-- Las claves para mandar se crean solas la primera vez y quedan en push_config: nadie las puede leer
+-- desde el Portal y no están en el repositorio.
+create table if not exists public.push_config (
+  id int primary key default 1 check (id = 1),
+  url text,
+  public_key text,
+  private_key text,
+  cron_key text not null default encode(extensions.gen_random_bytes(24), 'hex'),
+  cupo int default 10   -- prueba: cuántas personas los pueden activar. Para abrirlo a todos: null.
+);
+insert into public.push_config (id) values (1) on conflict do nothing;
+
+create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  door text not null check (door in ('nacional', 'local')),
+  p256dh text not null,
+  auth text not null,
+  device text,
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+
+create table if not exists public.push_sent (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  clave text not null,
+  lote uuid not null,
+  aparte boolean not null default false,
+  at timestamptz not null default now(),
+  primary key (user_id, clave)
+);
+create index if not exists push_sent_at_idx on public.push_sent (user_id, at);
+
+alter table public.push_config enable row level security;         -- sin reglas: solo las usan
+alter table public.push_subscriptions enable row level security;  -- las funciones de abajo
+alter table public.push_sent enable row level security;
+
+-- Activar los avisos en este celular.
+create or replace function public.push_on(p_door text, p_endpoint text, p_p256dh text, p_auth text, p_device text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_cupo int := (select cupo from push_config);
+begin
+  if auth.uid() is null or not (
+    (p_door = 'nacional' and exists (select 1 from memberships where user_id = auth.uid()))
+    or (p_door = 'local' and exists (select 1 from local_accounts where user_id = auth.uid() and kind <> 'fotos'))
+  ) then raise exception 'Tu cuenta no tiene un espacio en el Portal.'; end if;
+  -- Solo los servicios de avisos de Google, Apple, Mozilla y Microsoft.
+  if length(p_endpoint) > 1000 or p_endpoint !~ '^https://(fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com)/' then
+    raise exception 'Este navegador no permite avisos. Probá con Chrome o, en iPhone, con Safari.';
+  end if;
+  if p_p256dh !~ '^[A-Za-z0-9_-]{80,100}$' or p_auth !~ '^[A-Za-z0-9_-]{16,40}$' then raise exception 'No se pudo activar. Probá de nuevo.'; end if;
+  perform pg_advisory_xact_lock(hashtext('push_on'));
+  if v_cupo is not null and not exists (select 1 from push_subscriptions where user_id = auth.uid())
+    and (select count(distinct user_id) from push_subscriptions) >= v_cupo then
+    raise exception 'Los avisos están en prueba con un grupo chico. Pronto se abren para todos.';
+  end if;
+  -- Si en ese celular había entrado otra persona, los avisos pasan a quien entró ahora.
+  insert into push_subscriptions (endpoint, user_id, door, p256dh, auth, device)
+  values (p_endpoint, auth.uid(), p_door, p_p256dh, p_auth, left(p_device, 40))
+  on conflict (endpoint) do update set user_id = excluded.user_id, door = excluded.door, p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device;
+  delete from push_subscriptions where user_id = auth.uid() and endpoint not in (
+    select endpoint from push_subscriptions where user_id = auth.uid() order by created_at desc limit 10);
+end $$;
+
+create or replace function public.push_off(p_endpoint text) returns void
+language sql security definer set search_path = public as $$
+  delete from push_subscriptions where endpoint = p_endpoint and user_id = auth.uid()
+$$;
+
+-- Botón "Probar aviso": devuelve solo el celular propio, con un tope por hora.
+create or replace function public.push_probar(p_endpoint text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v jsonb;
+begin
+  select jsonb_build_object('endpoint', endpoint, 'p256dh', p256dh, 'auth', auth) into v
+  from push_subscriptions where endpoint = p_endpoint and user_id = auth.uid();
+  if v is null then raise exception 'Este celular no tiene los avisos activados.'; end if;
+  if (select count(*) from push_sent where user_id = auth.uid() and clave like 'prueba:%' and at > now() - interval '1 hour') >= 10 then
+    raise exception 'Ya hiciste varias pruebas. Esperá un rato y probá de nuevo.';
+  end if;
+  insert into push_sent (user_id, clave, lote, aparte) values (auth.uid(), 'prueba:' || gen_random_uuid(), gen_random_uuid(), true);
+  return v;
+end $$;
+
+-- Quién tiene los avisos activados (el pastor ve las cuentas de su iglesia; Nacional, todas).
+create or replace function public.avisos_activados()
+returns table (account_id uuid, celulares int)
+language sql stable security definer set search_path = public as $$
+  select m.id, (select count(*)::int from push_subscriptions s where s.user_id = m.user_id and s.door = 'nacional')
+  from memberships m where is_national_admin() or (m.church_id is not null and can_manage_church(m.church_id))
+  union all
+  select a.id, (select count(*)::int from push_subscriptions s where s.user_id = a.user_id and s.door = 'local')
+  from local_accounts a where is_national_admin() or (a.church_id is not null and can_manage_church(a.church_id))
+$$;
+
+-- "Pastor Franklin Salas" → "Franklin". Si la cuenta tiene el nombre de un cargo, no se nombra a nadie.
+create or replace function public.aviso_nombre(p_nombre text) returns text
+language sql immutable set search_path = '' as $$
+  select case when coalesce(p_nombre, '') ~* '·|@|secretar|tesorer|comit|junta|c[eé]lula|administra|congregaci|iglesia' then ''
+    else split_part(regexp_replace(trim(coalesce(p_nombre, '')), '^(pastora|pastor|pr|hermana|hermano|hna|hno)\.?(\s+|$)', '', 'i'), ' ', 1) end
+$$;
+
+-- El sábado antes del último domingo del mes: el informe se entrega ese día hasta las 23:59.
+create or replace function public.vence_informe(p_dia date) returns date
+language sql immutable set search_path = '' as $$
+  select f - (extract(isodow from f)::int % 7) - 1 from (select (date_trunc('month', p_dia::timestamp) + interval '1 month - 1 day')::date as f) x
+$$;
+
+-- Una fecha mal escrita en una ficha no puede frenar los avisos de los demás.
+create or replace function public.aviso_fecha(p_texto text) returns date
+language plpgsql immutable set search_path = '' as $$
+begin
+  return case when p_texto ~ '^\d{4}-\d{2}-\d{2}$' then p_texto::date end;
+exception when others then return null;
+end $$;
+
+-- Personas con avisos activados y qué son en cada iglesia.
+create or replace function public.avisos_gente()
+returns table (user_id uuid, door text, cargo text, lugar text, comite text, celula text, nombre text)
+language sql stable security definer set search_path = public as $$
+  select distinct m.user_id, 'nacional', case role_kind(m.role) when 'full' then 'pastor' else role_kind(m.role) end, m.church_id, null::text, null::text, aviso_nombre(m.display_name)
+  from memberships m
+  where m.church_id is not null and m.space_type in ('church', 'preaching_place')
+    and exists (select 1 from push_subscriptions s where s.user_id = m.user_id and s.door = 'nacional')
+  union
+  select a.user_id, 'local', a.kind, a.church_id, a.committee_key, a.group_id, aviso_nombre(a.display_name)
+  from local_accounts a
+  where a.kind <> 'fotos' and exists (select 1 from push_subscriptions s where s.user_id = a.user_id and s.door = 'local')
+$$;
+
+-- Los avisos que corresponden en un momento dado (hora de Uruguay), sin mirar si ya se mandaron.
+-- "claves" identifica cada aviso para no repetirlo; "aparte" es la lista del culto, que no espera.
+create or replace function public.avisos_de(p_ahora timestamptz)
+returns table (user_id uuid, door text, titulo text, cuerpo text, ruta text, claves text[], aparte boolean)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  v_ahora timestamp := p_ahora at time zone 'America/Montevideo';
+  v_hoy date := v_ahora::date;
+  v_hora time := v_ahora::time;
+  v_isodow int := extract(isodow from v_ahora);
+  v_dias text[] := array['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  v_meses text[] := array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
+  v_mes text := to_char(v_hoy, 'YYYY-MM');
+  v_vence date := vence_informe(v_hoy);
+  v_manana boolean := v_hora >= '10:00' and v_hora < '13:00';
+  v_noche boolean := v_hora >= '19:00' and v_hora < '21:00';
+begin
+  -- Hora de pasar la lista: 20 minutos después de empezar el culto (secretaría y junta).
+  return query
+  select g.user_id, g.door, 'Hora de pasar la lista',
+    'Dios te bendiga' || case when g.nombre <> '' then ', ' || g.nombre else '' end || '. El culto ya empezó.',
+    '/', array['lista:' || s.id || ':' || v_hoy], true
+  from avisos_gente() g
+  join records s on s.collection = 'serviceSchedules' and coalesce(nullif(s.body->>'preachingPlaceId', ''), s.church_id) = g.lugar
+  where g.cargo in ('secretaria', 'junta') and coalesce(s.body->>'status', '') <> 'Inactivo' and s.body->>'day' = v_dias[v_isodow]
+    and case when s.body->>'time' ~ '^([01]\d|2[0-3]):[0-5]\d' then
+      v_ahora between v_hoy + left(s.body->>'time', 5)::time + interval '20 minutes' and v_hoy + left(s.body->>'time', 5)::time + interval '140 minutes' else false end
+    and not avisos_hay_lista(g.lugar, s.id, v_hoy);
+
+  -- Cumpleaños de hoy (pastor y secretaría).
+  if v_hora >= '09:00' and v_hora < '13:00' then
+    return query
+    select g.user_id, g.door,
+      case when count(*) = 1 then 'Hoy cumple años ' || min(p.nombre) else 'Hoy cumplen años ' || count(*) || ' personas' end,
+      case when count(*) = 1 then 'Un saludo le va a alegrar el día.' else aviso_lista(array_agg(p.nombre order by p.nombre)) || '. Un saludo les va a alegrar el día.' end,
+      '/personas', array['cumple:' || g.lugar || ':' || v_hoy], false
+    from avisos_gente() g
+    join lateral (
+      select trim(concat_ws(' ', r.body->>'name', r.body->>'surname')) as nombre from records r
+      where r.collection = 'people' and (r.church_id = g.lugar or r.body->>'preachingPlaceId' = g.lugar)
+        and coalesce(r.body->>'status', '') <> 'Inactivo' and r.body->>'birthday' ~ '^\d{4}-\d{2}-\d{2}$'
+        and right(r.body->>'birthday', 5) = to_char(v_hoy, 'MM-DD')
+    ) p on true
+    where g.cargo in ('pastor', 'secretaria')
+    group by g.user_id, g.door, g.lugar;
+  end if;
+
+  if v_manana then
+    -- Quien dejó de venir: 5 cultos seguidos o más, una sola vez por persona (lunes; pastor y junta).
+    if v_isodow = 1 then
+      return query
+      select g.user_id, g.door,
+        case when count(*) = 1 then min(f.nombre) || ' no viene hace ' || min(f.faltas) || ' cultos' else count(*) || ' personas no vienen hace 5 cultos o más' end,
+        case when count(*) = 1 then 'Una visita o un llamado puede ayudar.' else aviso_lista(array_agg(f.nombre order by f.faltas desc, f.nombre)) || '. Una visita puede ayudar.' end,
+        '/personas', array_agg('falta:' || f.id || ':' || f.ultima), false
+      from avisos_gente() g
+      join lateral avisos_ausentes(g.lugar, v_hoy) f on true
+      where g.cargo in ('pastor', 'junta')
+        and not exists (select 1 from push_sent x where x.user_id = g.user_id and x.clave = 'falta:' || f.id || ':' || f.ultima)
+      group by g.user_id, g.door, g.lugar;
+    end if;
+
+    -- Ayer hubo culto y nadie pasó la lista (pastor).
+    return query
+    select g.user_id, g.door, 'Quedó sin pasar la lista de ayer', 'Todavía estás a tiempo. Son 2 minutos.', '/', array['ayer:' || g.lugar || ':' || v_hoy], false
+    from avisos_gente() g
+    where g.cargo = 'pastor' and exists (
+      select 1 from records s where s.collection = 'serviceSchedules' and coalesce(nullif(s.body->>'preachingPlaceId', ''), s.church_id) = g.lugar
+        and coalesce(s.body->>'status', '') <> 'Inactivo' and s.body->>'day' = v_dias[extract(isodow from v_hoy - 1)::int]
+        and s.created_at < v_hoy - 1 and not avisos_hay_lista(g.lugar, s.id, v_hoy - 1));
+
+    -- Luz, agua, internet…: 3 días antes y el día que vence (tesorería, pastor y secretaría).
+    return query
+    select g.user_id, g.door,
+      case when b.vence = v_hoy then 'Hoy vence: ' else 'El ' || lower(v_dias[extract(isodow from b.vence)::int]) || ' vence: ' end || lower(b.nombre),
+      case when b.vence = v_hoy then 'Que no se te pase' || case when g.nombre <> '' then ', ' || g.nombre else '' end || '. ' else '' end || 'Si ya está pago, anotalo en Dinero.',
+      '/finanzas', array['pago:' || b.id || ':' || b.vence || ':' || (b.vence - v_hoy)], false
+    from avisos_gente() g
+    join lateral avisos_servicios(g.lugar, v_hoy) b on b.vence - v_hoy in (0, 3) and not b.pago
+    where g.cargo in ('pastor', 'secretaria', 'tesoreria');
+  end if;
+
+  -- Informe mensual (pastor y secretaría): miércoles antes, el sábado que vence y el domingo si faltó.
+  if (v_hoy = v_vence - 3 and v_noche) or (v_hoy = v_vence and v_manana) or (v_hoy = v_vence + 1 and v_hora >= '09:00' and v_hora < '13:00') then
+    return query
+    select g.user_id, g.door,
+      case v_hoy - v_vence when -3 then 'Se acerca el informe del mes' when 0 then 'Hoy vence el informe del mes' else 'Falta enviar el informe de ' || v_meses[extract(month from v_hoy)::int] end,
+      case v_hoy - v_vence when -3 then 'Vence el sábado a las 23:59. Revisá que esté todo anotado.' when 0 then 'Tenés tiempo hasta las 23:59. Dios te bendiga.' else 'Ya casi está: envialo antes de la reunión. Dios te bendiga.' end,
+      '/informes', array['informe:' || g.lugar || ':' || v_hoy], false
+    from avisos_gente() g
+    where g.cargo in ('pastor', 'secretaria') and not exists (
+      select 1 from records r where r.collection = 'monthlyReports' and coalesce(nullif(r.body->>'preachingPlaceId', ''), r.church_id) = g.lugar
+        and coalesce(nullif(r.body->>'reportType', ''), 'monthly') = 'monthly' and r.body->>'month' = v_mes
+        and r.body->>'status' in ('Enviado', 'Recibido', 'Revisado', 'Confirmado', 'Observado'));
+  end if;
+
+  if v_noche and v_hoy = v_vence - 3 then
+    -- Tesorería: que los números estén antes del informe.
+    return query
+    select g.user_id, g.door, 'Se acerca el informe del mes', 'Revisá que estén anotadas las entradas y los gastos.', '/finanzas', array['cierre:' || g.lugar || ':' || v_mes], false
+    from avisos_gente() g where g.cargo = 'tesoreria';
+    -- Informe del comité.
+    return query
+    select g.user_id, g.door, 'Se acerca el informe del comité', 'Revisá que tengas todo' || case when g.nombre <> '' then ', ' || g.nombre else '' end || '. La reunión es el domingo.', '/', array['comite:' || g.lugar || ':' || g.comite || ':' || v_mes], false
+    from avisos_gente() g
+    where g.cargo = 'comite' and not exists (
+      select 1 from records r where r.collection = 'committeeReports' and r.church_id = g.lugar and r.committee_key = g.comite
+        and r.body->>'status' in ('Enviado', 'Revisado') and r.body->>'reportType' = 'monthly' and r.body->>'month' = v_mes);
+  end if;
+
+  -- Un comité envió su informe (pastor).
+  if v_manana or v_noche then
+    return query
+    select g.user_id, g.door, aviso_comite(r.committee_key) || ' envió su informe', 'Está listo para que lo revises.', '/comites', array['envio:' || r.id || ':' || coalesce(r.body->>'submittedAt', '')], false
+    from avisos_gente() g join records r on r.collection = 'committeeReports' and r.church_id = g.lugar
+    where g.cargo = 'pastor' and r.body->>'status' = 'Enviado' and r.updated_at > p_ahora - interval '24 hours' and r.updated_at <= p_ahora;
+  end if;
+
+  if v_noche then
+    -- Entregas pedidas por los comités nacionales: 7 y 2 días antes (secretaría y líder de ese comité).
+    return query
+    select g.user_id, g.door, 'Quedan ' || (e.limite - v_hoy) || ' días para una entrega', 'La pidió el Comité Nacional de ' || replace(aviso_comite(e.comite), 'El Comité de ', '') || '.',
+      '/tareas', array['entrega:' || e.id || ':' || (e.limite - v_hoy)], false
+    from avisos_gente() g
+    join lateral (
+      select r.id, r.church_id, coalesce(r.committee_key, n.committee_key) as comite,
+        aviso_fecha(n.body->>'deadline') as limite
+      from records r join records n on n.id = r.body->>'activityId' and n.collection = 'nationalActivities'
+      where r.collection = 'activityAssignments' and r.church_id = g.lugar
+        and coalesce(nullif(r.body->>'status', ''), 'Pendiente') in ('Pendiente', 'Iniciada', 'Observada') and coalesce(n.body->>'status', '') not in ('Borrador', 'Archivada')
+    ) e on e.limite - v_hoy in (2, 7)
+    where g.cargo = 'secretaria' or (g.cargo = 'comite' and g.comite = e.comite);
+
+    -- Célula: al día siguiente de la reunión. Si no se sabe qué día se reúnen, el sábado.
+    return query
+    select g.user_id, g.door, '¿Cómo estuvo la célula?', 'Contanos en 2 minutos. Dios te bendiga' || case when g.nombre <> '' then ', ' || g.nombre else '' end || '.', '/', array['celula:' || g.celula || ':' || v_hoy], false
+    from avisos_gente() g join records c on c.id = g.celula and c.collection = 'groups'
+    cross join lateral (select array_position(array['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'],
+      substring(translate(lower(coalesce(c.body->>'schedule', '')), 'áéíóú', 'aeiou') from 'lunes|martes|miercoles|jueves|viernes|sabado|domingo')) as dia) d
+    where g.cargo = 'celula' and extract(isodow from v_hoy - 1)::int = coalesce(d.dia, 5)
+      and not exists (select 1 from records r where r.collection = 'cellReports' and r.body->>'groupId' = g.celula and coalesce(r.body->>'removed', '') <> 'Sí'
+        and case when coalesce(r.body->>'meetingDate', '') <> '' and d.dia is not null then r.body->>'meetingDate' in ((v_hoy - 1)::text, v_hoy::text)
+          else r.body->>'weekStart' <= (v_hoy - 1)::text and r.body->>'weekEnd' >= (v_hoy - 1)::text end);
+  end if;
+
+  -- Comités: el sábado, si en la semana no anotaron nada.
+  if v_isodow = 6 and v_hora >= '18:00' and v_hora < '21:00' then
+    return query
+    select g.user_id, g.door, '¿Hicieron algo esta semana?', 'Anotalo ahora y ya queda para el informe.', '/', array['semana:' || g.lugar || ':' || g.comite || ':' || v_hoy], false
+    from avisos_gente() g
+    where g.cargo = 'comite' and not exists (
+      select 1 from records r where r.collection = 'localActivities' and r.church_id = g.lugar and r.committee_key = g.comite
+        and coalesce(r.body->>'removed', '') <> 'Sí' and r.body->>'date' between (v_hoy - 5)::text and v_hoy::text);
+  end if;
+end $$;
+
+-- "Ana Pérez, Juan Silva y 3 más"
+create or replace function public.aviso_lista(p_nombres text[]) returns text
+language sql immutable set search_path = '' as $$
+  select array_to_string(p_nombres[1:3], ', ') || case when cardinality(p_nombres) > 3 then ' y ' || cardinality(p_nombres) - 3 || ' más' else '' end
+$$;
+
+create or replace function public.aviso_comite(p_key text) returns text
+language sql immutable set search_path = '' as $$
+  select case p_key when 'junta' then 'La Junta Local' when 'escuela_dominical' then 'El Comité de Escuela Dominical' when 'jovenes' then 'El Comité de Jóvenes'
+    when 'damas' then 'El Comité de Damas Dorcas' when 'caballeros' then 'El Comité de Caballeros' when 'obra_social' then 'El Comité de Obra Social'
+    when 'misiones' then 'El Comité de Misiones' when 'comunicaciones' then 'El Comité de Comunicaciones' when 'musica' then 'El Comité de Música' else 'Un comité' end
+$$;
+
+-- ¿Ya está la lista de ese culto?
+create or replace function public.avisos_hay_lista(p_lugar text, p_horario text, p_dia date) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from records e join records a on a.collection = 'attendance' and a.body->>'eventId' = e.id
+    where e.collection = 'events' and e.body->>'date' = p_dia::text and coalesce(nullif(e.body->>'preachingPlaceId', ''), e.church_id) = p_lugar
+      and coalesce(e.body->>'scheduleId', '') in ('', p_horario))
+$$;
+
+-- Faltas seguidas de cada persona, igual que el semáforo del Portal (src/attendance.ts): rojo = 5 o más.
+create or replace function public.avisos_ausentes(p_lugar text, p_hoy date)
+returns table (id text, nombre text, faltas int, ultima text)
+language sql stable security definer set search_path = public as $$
+  with listas as (
+    select e.body->>'date' as dia, a.church_id, a.body->'people' as vinieron
+    from records a join records e on e.id = a.body->>'eventId' and e.collection = 'events'
+    where a.collection = 'attendance' and a.church_id = coalesce((select nullif(c.body->>'parentChurchId', '') from records c where c.id = p_lugar and c.collection = 'churches' and c.body->>'isPreachingPlace' = 'Sí'), p_lugar)
+      and e.body->>'date' between (p_hoy - 365)::text and p_hoy::text
+  ), personas as (
+    select p.id, trim(concat_ws(' ', p.body->>'name', p.body->>'surname')) as nombre, left(coalesce(p.body->>'createdAt', ''), 10) as desde,
+      (select max(l.dia) from listas l where l.vinieron ? p.id) as ultima
+    from records p where p.collection = 'people' and (p.church_id = p_lugar or p.body->>'preachingPlaceId' = p_lugar) and coalesce(p.body->>'status', '') <> 'Inactivo'
+  )
+  select x.id, x.nombre, x.faltas, x.ultima from (
+    select p.*, (select count(*)::int from listas l where l.dia > p.ultima and l.dia >= p.desde) as faltas from personas p where p.ultima is not null
+  ) x where x.faltas >= 5
+$$;
+
+-- Servicios de la iglesia con su próximo vencimiento (hasta 3 días) y si ya está anotado el pago.
+-- Vale como pago un gasto de ese servicio anotado en los 20 días antes del vencimiento.
+create or replace function public.avisos_servicios(p_lugar text, p_hoy date)
+returns table (id text, nombre text, vence date, pago boolean)
+language sql stable security definer set search_path = public as $$
+  select s.id, s.nombre, v.vence, exists (
+    select 1 from records t where t.collection = 'transactions' and coalesce(nullif(t.body->>'preachingPlaceId', ''), t.church_id) = p_lugar and t.body->>'direction' = 'Egreso'
+      and t.body->>'date' between (v.vence - 20)::text and p_hoy::text
+      and (t.body->>'subCategory' = s.nombre or (coalesce(t.body->>'subCategory', '') = '' and t.body->>'name' ilike '%' || s.nombre || '%')))
+  from (
+    select r.id, r.body->>'name' as nombre, aviso_fecha(r.body->>'nextDue') as desde,
+      case r.body->>'every' when 'Cada 2 meses' then 2 when 'Cada 3 meses' then 3 when 'Cada 6 meses' then 6 when 'Una vez por año' then 12 else 1 end as meses
+    from records r where r.collection = 'serviceBills' and coalesce(nullif(r.body->>'preachingPlaceId', ''), r.church_id) = p_lugar
+      and coalesce(r.body->>'status', 'Activo') = 'Activo'
+  ) s
+  cross join lateral (
+    select (s.desde + make_interval(months => k * s.meses))::date as vence from generate_series(0, 1200 / s.meses) k
+    where s.desde + make_interval(months => k * s.meses) between p_hoy and p_hoy + 3
+  ) v
+$$;
+
+-- Toma los avisos de este momento, los marca como mandados y devuelve a qué celulares van.
+create or replace function public.avisos_tomar(p_ahora timestamptz default now()) returns jsonb
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  v_dia timestamptz := date_trunc('day', p_ahora at time zone 'America/Montevideo') at time zone 'America/Montevideo';
+  v_salida jsonb := '[]';
+  v_lote uuid;
+  g record;
+begin
+  perform pg_advisory_xact_lock(hashtext('avisos_tomar'));
+  delete from push_sent where at < p_ahora - interval '400 days';
+  for g in
+    with nuevos as (
+      select a.*, row_number() over () as n from avisos_de(p_ahora) a
+      where not exists (select 1 from push_sent s where s.user_id = a.user_id and s.clave = any (a.claves))
+    )
+    select user_id, door, aparte, count(*)::int as cuantos, array_agg(titulo order by n) as titulos, min(cuerpo) as cuerpo, min(ruta) as ruta,
+      array(select distinct unnest(x.claves) from nuevos x where x.user_id = o.user_id and x.door = o.door and x.aparte = o.aparte) as claves
+    from nuevos o group by user_id, door, aparte
+  loop
+    if not g.aparte then
+      -- Antes de las 10, el saludo espera si a las 10 hay otra cosa: así va todo en un solo aviso.
+      if p_ahora < v_dia + interval '10 hours' and exists (
+        select 1 from avisos_de(v_dia + interval '10 hours') l where l.user_id = g.user_id and l.door = g.door and not l.aparte and not (l.claves && g.claves)
+          and not exists (select 1 from push_sent s where s.user_id = l.user_id and s.clave = any (l.claves))
+      ) then continue; end if;
+      if (select count(distinct lote) from push_sent where user_id = g.user_id and not aparte and at >= v_dia and at < v_dia + interval '1 day') >= 2 then continue; end if;
+    end if;
+    v_lote := gen_random_uuid();
+    insert into push_sent (user_id, clave, lote, aparte, at) select g.user_id, c, v_lote, g.aparte, p_ahora from unnest(g.claves) c on conflict do nothing;
+    v_salida := v_salida || jsonb_build_object(
+      'titulo', case when g.cuantos = 1 or g.aparte then g.titulos[1] else 'Tenés ' || g.cuantos || ' avisos para hoy' end,
+      'cuerpo', case when g.cuantos = 1 or g.aparte then g.cuerpo else left(array_to_string(g.titulos, ' · '), 220) end,
+      'ruta', case when g.cuantos = 1 then g.ruta else '/' end,
+      'clave', v_lote, 'segundos', case when g.aparte then 7200 else 43200 end,
+      'celulares', (select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) from push_subscriptions s where s.user_id = g.user_id and s.door = g.door));
+  end loop;
+  return v_salida;
+end $$;
+
+-- Celulares que ya no reciben (se desinstaló el Portal o se quitó el permiso).
+create or replace function public.push_muertas(p_endpoints text[]) returns void
+language sql security definer set search_path = public as $$ delete from push_subscriptions where endpoint = any (p_endpoints) $$;
+
+-- Guarda la dirección y las claves la primera vez y las devuelve (solo para la función "avisos").
+create or replace function public.push_claves(p_url text, p_public text, p_private text) returns jsonb
+language sql security definer set search_path = public as $$
+  update push_config set url = p_url, private_key = case when public_key is null then p_private else private_key end, public_key = coalesce(public_key, p_public)
+  where id = 1  -- Supabase no acepta cambios sin "where" desde afuera
+  returning jsonb_build_object('publica', public_key, 'privada', private_key, 'llave', cron_key)
+$$;
+
+-- El reloj: cada 5 minutos, y solo si hay algo nuevo, le pide a la función "avisos" que mande.
+create or replace function public.avisos_tick() returns void
+language plpgsql security definer set search_path = public as $$
+declare c push_config;
+begin
+  select * into c from push_config;
+  if c.url is null or not exists (select 1 from push_subscriptions) then return; end if;
+  if not exists (select 1 from avisos_de(now()) a where not exists (select 1 from push_sent s where s.user_id = a.user_id and s.clave = any (a.claves))) then return; end if;
+  execute 'select net.http_post(url := $1, headers := $2, body := $3)'
+    using c.url || '/functions/v1/avisos', jsonb_build_object('Content-Type', 'application/json', 'x-avisos-llave', c.cron_key), '{}'::jsonb;
+end $$;
+
+do $$ begin
+  if (select count(*) from pg_available_extensions where name in ('pg_cron', 'pg_net')) = 2 then
+    create extension if not exists pg_cron;
+    create extension if not exists pg_net;
+    perform cron.schedule('avisos-portal', '*/5 * * * *', 'select public.avisos_tick()');
+  end if;
+end $$;
+
+-- 6d. Quién puede llamar cada función ------------------------------------------------------------
 -- Por defecto Postgres deja llamar cualquier función a todos (incluso sin iniciar sesión). Acá se
 -- cierra todo y se abre solo lo necesario: las funciones del Portal, solo con sesión iniciada; el
 -- respaldo de Drive, con su llave; el historial de cambios, nadie (lo usa la base sola).
-revoke all on public.local_accounts, public.export_tokens from anon, authenticated;
+revoke all on public.local_accounts, public.export_tokens, public.push_config, public.push_subscriptions, public.push_sent from anon, authenticated;
 revoke execute on all functions in schema public from public, anon, authenticated;
 alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
 grant execute on function
@@ -753,8 +1183,11 @@ grant execute on function
   public.is_local_collection(text), public.local_photo_folder(text, boolean), public.photos_left_today(), public.is_photo_mover(),
   public.local_spaces(), public.local_state(uuid), public.local_save(uuid, text, text, jsonb),
   public.assign_local_account(text, text, text, text, text, text, text), public.list_local_accounts(), public.remove_local_account(uuid),
-  public.cell_photos_pending(), public.cell_photo_moved(text, text, text)
+  public.cell_photos_pending(), public.cell_photo_moved(text, text, text),
+  public.push_on(text, text, text, text, text), public.push_off(text), public.push_probar(text), public.avisos_activados()
   to authenticated;
+-- Solo para la función "avisos" (entra con la clave del servidor, que nunca sale de Supabase).
+grant execute on function public.avisos_tomar(timestamptz), public.push_muertas(text[]), public.push_claves(text, text, text) to service_role;
 grant execute on function public.drive_export(text, int, int) to anon;
 
 -- 7. Primer administrador ------------------------------------------------------------------------

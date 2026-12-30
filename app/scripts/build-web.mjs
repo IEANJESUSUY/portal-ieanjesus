@@ -46,7 +46,7 @@ writeFileSync(`${out}/index.html`, await buildSingleHtml({ inlineLogo: false, he
 
 // Portal Local: la página de los líderes, en su propia dirección (…/local/) y con su propio ícono.
 mkdirSync(`${out}/local`)
-for (const file of ['favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'logo-iglesia.png']) cpSync(`${root}public/${file}`, `${out}/local/${file}`)
+for (const file of ['favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'logo-iglesia.png', 'badge-96.png']) cpSync(`${root}public/${file}`, `${out}/local/${file}`)
 const manifest = JSON.parse(readFileSync(`${root}public/manifest.webmanifest`, 'utf8'))
 writeFileSync(`${out}/local/manifest.webmanifest`, JSON.stringify({
   ...manifest, name: 'Portal Local IEANJESÚS', short_name: 'Portal Local', description: 'Comités, células y junta de cada congregación.'

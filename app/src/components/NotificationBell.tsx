@@ -12,6 +12,9 @@ import {
   showNotification,
   useAlerts
 } from '../alerts'
+import { cloudEnabled } from '../cloud'
+import { keepPush } from '../push'
+import { PhoneAlerts } from './PhoneAlerts'
 
 const GROUPS: Array<{ level: AlertLevel; title: string; icon: typeof Bell }> = [
   { level: 'urgent', title: 'Atender ya', icon: AlertTriangle },
@@ -30,6 +33,8 @@ export function NotificationBell() {
   const navigate = useNavigate()
   const unread = alerts.filter(a => !read.has(a.id)).length
   const urgent = alerts.some(a => a.level === 'urgent' && !read.has(a.id))
+
+  useEffect(() => { if (cloudEnabled()) keepPush('nacional') }, [])
 
   useEffect(() => {
     if (!open) return
@@ -117,7 +122,7 @@ export function NotificationBell() {
             })}
           </div>
           <footer>
-            {notificationsSupported() ? (
+            {cloudEnabled() ? <PhoneAlerts door="nacional" /> : notificationsSupported() ? (
               <>
                 <label className="bell-toggle">
                   <input type="checkbox" checked={enabled} onChange={() => void togglePhone()} />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Download, Share, X } from 'lucide-react'
+import './install-prompt.css'
 
 const DISMISS_KEY = 'pn_install_dismissed'
 

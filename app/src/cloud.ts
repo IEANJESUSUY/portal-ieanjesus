@@ -129,11 +129,16 @@ export async function cloudSignUp(email: string, password: string) {
   return Boolean(result.access_token)
 }
 
+let beforeSignOut: ((access: string) => Promise<unknown>) | null = null
+export const onSignOut = (fn: (access: string) => Promise<unknown>) => { beforeSignOut = fn }
+
 export async function cloudSignOut() {
   const session = readSession()
   // La sesión se borra primero y al instante: si no, la pantalla de entrada la encuentra y vuelve a entrar sola.
   writeSession(null)
   cache = null
+  // Los avisos de este celular se apagan con el permiso que todavía se tiene en la mano (ver push.ts).
+  if (session && beforeSignOut) await Promise.race([beforeSignOut(session.access_token).catch(() => undefined), new Promise(done => setTimeout(done, 3000))])
   // En un celular compartido no queda la copia de los datos de esta persona. Lo que guardó sin
   // señal y todavía no se envió se conserva (solo para su usuario) y se manda cuando vuelva a entrar.
   if (session) {
@@ -474,6 +479,32 @@ export async function cloudApi(path: string, body?: any): Promise<any> {
   }
   state[collection] = [...state[collection].filter((r: { id: string }) => r.id !== record.id && r.id !== shown.id), shown]
   return shown
+}
+
+// --- Avisos en el celular (los usa push.ts) ---
+export const rpc = (name: string, body: unknown = {}) => rest(`rpc/${name}`, { method: 'POST', body: JSON.stringify(body) })
+
+// Al cerrar sesión: la sesión ya se borró, así que va con el permiso que se tenía.
+export const pushOffWith = (access: string, endpoint: string) => fetch(`${URL_BASE}/rest/v1/rpc/push_off`, {
+  method: 'POST', headers: { apikey: ANON_KEY, Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_endpoint: endpoint })
+})
+
+export async function callAvisos(body: unknown) {
+  const access = await token()
+  const response = await fetch(`${URL_BASE}/functions/v1/avisos`, {
+    method: 'POST',
+    headers: { apikey: ANON_KEY, Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).catch(() => { throw new Error('No se pudo conectar. Revisá la señal y probá de nuevo.') })
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(response.status === 404 ? 'Falta instalar los avisos en la base. Avisale a la Administración Nacional.' : result.message || 'No se pudo conectar con los avisos.')
+  return result
+}
+
+// Celulares con avisos activados de cada cuenta. Si la base todavía no se actualizó, no se muestra nada.
+export async function alertPhones(): Promise<Map<string, number> | null> {
+  const rows: Array<{ account_id: string; celulares: number }> | null = await rpc('avisos_activados').catch(() => null)
+  return Array.isArray(rows) ? new Map(rows.map(r => [r.account_id, r.celulares])) : null
 }
 
 // --- Usuarios y permisos (solo Administración Nacional; lo controla la base con is_national_admin) ---

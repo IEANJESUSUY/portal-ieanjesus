@@ -1,7 +1,7 @@
 // Permite abrir el Portal instalado aunque no haya señal: guarda la última versión de la página.
 // Los datos de la base central no se guardan acá (siempre se piden en vivo).
 // El Portal Local tiene su propia copia de este archivo, con otro nombre de caché (scripts/build-web.mjs).
-const CACHE = 'portal-nacional-v4'
+const CACHE = 'portal-nacional-v5'
 const FAMILY = CACHE.replace(/\d+$/, '')
 const SHELL = ['./', './index.html', './manifest.webmanifest', './logo-portal-nacional.png', './logo-iglesia.png', './icon-192.png', './icon-512.png', './favicon.svg']
 
@@ -15,6 +15,20 @@ self.addEventListener('activate', event => {
       .then(keys => Promise.all(keys.filter(key => key.startsWith(FAMILY) && key !== CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   )
+})
+
+// Llega un aviso, aunque el Portal esté cerrado. Siempre se muestra algo: iPhone lo exige.
+self.addEventListener('push', event => {
+  let message = {}
+  try { message = event.data?.json() || {} } catch { /* aviso sin texto */ }
+  event.waitUntil(self.registration.showNotification(message.title || 'Tenés un aviso del Portal', {
+    body: message.body || 'Abrí el Portal para verlo. Dios te bendiga.',
+    icon: './icon-192.png',
+    badge: './badge-96.png',
+    lang: 'es-UY',
+    tag: message.tag,
+    data: { to: message.to || '/' }
+  }))
 })
 
 // Al tocar una notificación se abre el Portal (o se trae al frente) en la pantalla del aviso.

@@ -1,0 +1,33 @@
+/* Avisos en el celular (activar, probar y guía) y fechas de pago de los servicios. */
+.phone-alerts { display: grid; gap: 12px; }
+.phone-alerts p { margin: 0; }
+.phone-alerts-status { display: flex; align-items: flex-start; gap: 10px; color: #34465f; font-size: 15px; line-height: 1.4; }
+.phone-alerts-status svg { flex: none; }
+.phone-alerts-status.on { color: #126b3a; font-weight: 700; }
+.phone-alerts-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.phone-alerts .phone-alerts-main, .phone-alerts .phone-alerts-off { min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; }
+.phone-alerts .phone-alerts-main { flex: 1 1 auto; background: #243b70; color: #fff; }
+.phone-alerts .phone-alerts-off { background: #eef1f6; color: #34465f; }
+.phone-alerts button:disabled { opacity: .6; cursor: default; }
+.phone-alerts-message { color: #126b3a; font-size: 14.5px; }
+.phone-alerts-message.error { color: #b4402f; }
+.phone-alerts-guide { color: #34465f; font-size: 14.5px; }
+.phone-alerts-guide summary { min-height: 32px; color: #243b70; font-weight: 700; cursor: pointer; }
+.phone-alerts-guide ol { margin: 6px 0; padding-left: 22px; line-height: 1.5; }
+.phone-alerts-guide div + div { margin-top: 10px; }
+.phone-alerts-invite { display: grid; justify-items: end; margin: 0 16px 12px; }
+.phone-alerts-invite .qm-reminder { width: 100%; }
+.users-admin-list .alert-badge { color: #8a4b0c; font-weight: 700; }
+.users-admin-list .alert-badge.on { color: #126b3a; }
+
+.bill-dates { margin-top: 12px; color: #34465f; font-size: 14.5px; }
+.bill-dates summary { min-height: 32px; color: #243b70; font-weight: 700; cursor: pointer; }
+.bill-dates ul { display: grid; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+.bill-dates li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bill-dates li span { flex: 1 1 260px; }
+.bill-dates li button { border: 1px solid #dce7f2; }
+.bill-dates form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; gap: 10px; }
+.bill-dates label { display: grid; gap: 4px; }
+.bill-dates label span { font-weight: 700; }
+.bill-dates :is(input, select) { width: 100%; min-height: 48px; font-size: 16px; }
+.crm .fixed-expense small { color: #5b6f82; font-size: 13px; }

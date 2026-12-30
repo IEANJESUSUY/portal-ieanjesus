@@ -14,7 +14,7 @@ const check = (ok, text) => { console.log(`${ok ? '  ✓' : '  ✗'} ${text}`); 
 
 // Lo mínimo de Supabase que usa el esquema.
 await db.exec(`
-  create role anon nologin; create role authenticated nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin;
   create schema auth; create schema extensions; create schema storage;
   create extension pgcrypto schema extensions;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, encrypted_password text, updated_at timestamptz);

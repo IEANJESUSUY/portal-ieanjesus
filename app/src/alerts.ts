@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react'
 import { NATIONAL_COMMITTEES } from '../shared/catalog.mjs'
 import { attendanceIndex, ATTENDANCE_RED, ATTENDANCE_YELLOW } from './attendance'
-import { expenseItemOf, FIXED_EXPENSES } from './finance'
+import { billStatus, expenseItemOf, FIXED_EXPENSES } from './finance'
 import { type Row, type State, formatDate, label, today, WEEKDAYS } from './utils'
 
 export type AlertLevel = 'urgent' | 'todo' | 'news'
@@ -25,6 +25,13 @@ function previousMonthKey() {
   d.setDate(1)
   d.setMonth(d.getMonth() - 1)
   return d.toLocaleDateString('sv-SE').slice(0, 7)
+}
+
+// El informe del mes se entrega para la reunión del último domingo: vence el sábado anterior a las 23:59.
+export function reportDue(date: string) {
+  const end = new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0, 12)
+  end.setDate(end.getDate() - end.getDay() - 1)
+  return end.toLocaleDateString('sv-SE')
 }
 
 // --- Congregación o lugar de predicación ---------------------------------------------------------
@@ -129,18 +136,17 @@ function churchAlerts(state: State, scope: string): PortalAlert[] {
   const reports = (state.monthlyReports || []).filter(r => mine(r) && (r.reportType || 'monthly') === 'monthly')
   const thisMonth = now.slice(0, 7)
   const lastMonth = previousMonthKey()
-  const endOfMonth = new Date(Number(now.slice(0, 4)), Number(now.slice(5, 7)), 0).getDate()
-  const daysLeft = endOfMonth - Number(now.slice(8, 10))
+  const daysLeft = daysUntil(reportDue(now))
   const current = reports.find(r => r.month === thisMonth)
   const previous = reports.find(r => r.month === lastMonth)
   // Solo si la iglesia ya usaba el Portal ese mes (una iglesia que recién empieza no debe nada).
   const usedLastMonth = (state.events || []).some(e => mine(e) && String(e.date || '').startsWith(lastMonth)) ||
     (state.transactions || []).some(t => mine(t) && String(t.date || '').startsWith(lastMonth))
   if (usedLastMonth && (!previous || !SENT_REPORT.includes(previous.status))) {
-    alerts.push({ id: `rep-late-${lastMonth}`, level: Number(now.slice(8, 10)) > 5 ? 'urgent' : 'todo', title: `Falta enviar el informe de ${monthName(lastMonth)}`, body: 'Se arma solo con lo anotado: revisalo, agregá las actividades y envialo.', to: '/informes' })
+    alerts.push({ id: `rep-late-${lastMonth}`, level: 'urgent', title: `Falta enviar el informe de ${monthName(lastMonth)}`, body: 'Se arma solo con lo anotado: revisalo, agregá las actividades y envialo.', to: '/informes' })
   }
   if (daysLeft <= 4 && (!current || !SENT_REPORT.includes(current.status))) {
-    alerts.push({ id: `rep-due-${thisMonth}`, level: 'todo', title: daysLeft === 0 ? 'Hoy termina el mes: preparar el informe' : `Faltan ${daysLeft} días para el informe de ${monthName(thisMonth)}`, body: 'Lo que anotaste en el mes ya está en la planilla.', to: '/informes' })
+    alerts.push({ id: `rep-due-${thisMonth}-${daysLeft < 0 ? 'late' : 'soon'}`, level: daysLeft <= 0 ? 'urgent' : 'todo', title: daysLeft < 0 ? `Falta enviar el informe de ${monthName(thisMonth)}` : daysLeft === 0 ? 'Hoy vence el informe del mes' : `El sábado vence el informe de ${monthName(thisMonth)}`, body: daysLeft < 0 ? 'Todavía lo podés enviar.' : 'Hay tiempo hasta el sábado a las 23:59. Lo que anotaste ya está en la planilla.', to: '/informes' })
   }
   for (const r of reports.filter(r => daysAgo(r.updatedAt) <= 21)) {
     if (r.status === 'Observado') alerts.push({ id: `rep-obs-${r.id}-${r.updatedAt}`, level: 'urgent', title: `La Secretaría Nacional observó el informe de ${monthName(r.month)}`, body: 'Abrilo para ver qué hay que corregir.', to: '/informes' })
@@ -161,13 +167,21 @@ function churchAlerts(state: State, scope: string): PortalAlert[] {
     }
   }
 
-  // Servicios fijos del mes (desde el día 20)
+  // Luz, agua y otros servicios con fecha de pago: 3 días antes
+  const bills = (state.serviceBills || []).filter(b => (b.preachingPlaceId || b.churchId) === scope && b.status !== 'Inactivo')
+  for (const bill of bills) {
+    const { due, paid, days } = billStatus(bill, (state.transactions || []).filter(mine), now)
+    if (!paid && days <= 3) alerts.push({ id: `fixed-${bill.id}-${due}`, level: days === 0 ? 'urgent' : 'todo', title: days === 0 ? `Hoy vence: ${bill.name.toLowerCase()}` : `Vence en ${days} ${days === 1 ? 'día' : 'días'}: ${bill.name.toLowerCase()}`, body: 'Si ya está pago, anotalo en Dinero.', to: '/finanzas' })
+  }
+
+  // Servicios fijos del mes sin fecha puesta (desde el día 20)
   if (Number(now.slice(8, 10)) >= 20) {
     const expenses = (state.transactions || []).filter(t => mine(t) && t.direction === 'Egreso')
     const since = new Date()
     since.setMonth(since.getMonth() - 3)
     const sinceKey = since.toLocaleDateString('sv-SE').slice(0, 7)
     const missing = FIXED_EXPENSES.filter(item => {
+      if (bills.some(b => b.name === item.label)) return false
       const ofItem = expenses.filter(t => expenseItemOf(t) === item.label)
       return ofItem.some(t => String(t.date).slice(0, 7) >= sinceKey && !String(t.date).startsWith(thisMonth)) && !ofItem.some(t => String(t.date).startsWith(thisMonth))
     })
@@ -306,7 +320,8 @@ export async function showNotification(title: string, body: string, to = '/') {
 
 // Avisa en el celular lo urgente y lo pendiente que todavía no se avisó (las novedades quedan en la campanita).
 async function notifyNew(key: string, unread: PortalAlert[]) {
-  if (!notificationsEnabled()) return
+  // Con los avisos del celular activados, el recordatorio lo manda la base: acá no se repite.
+  if (!notificationsEnabled() || storageGet('pn_push_nacional') === '1') return
   const notified = loadSet(notifiedKey(key))
   const fresh = unread.filter(a => a.level !== 'news' && !notified.has(a.id))
   if (!fresh.length) return

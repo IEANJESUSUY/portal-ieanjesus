@@ -1,9 +1,10 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { ArrowRightLeft, KeyRound, MessageCircle, Trash2, UserPlus } from 'lucide-react'
 import { NATIONAL_COMMITTEES } from '../../shared/catalog.mjs'
-import { ACCOUNT_DOMAIN, assignMember, createAccount, listMembers, loginName, moveMember, removeMember, setMemberPassword, type Member } from '../cloud'
+import { ACCOUNT_DOMAIN, alertPhones, assignMember, createAccount, listMembers, loginName, moveMember, removeMember, setMemberPassword, type Member } from '../cloud'
 import { LocalAccounts } from '../local/LocalAccounts'
 import { suggestPassword } from '../passwords'
+import './phone-alerts.css'
 import { normalizeText, type State } from '../utils'
 
 const slug = (text: string) => normalizeText(text).replace(/congregacion|iglesia|lugar de predicacion/g, '').trim().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '')
@@ -17,6 +18,7 @@ export function UsersAdmin({ state, churchId }: { state: State; churchId?: strin
   const isNational = !churchId
   const churches = (state.churches || []).filter(c => c.isPreachingPlace !== 'Sí' && (!churchId || c.id === churchId))
   const [members, setMembers] = useState<Member[]>([])
+  const [phones, setPhones] = useState<Map<string, number> | null>(null)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
   const [created, setCreated] = useState<{ user: string; password: string; space: string } | null>(null)
@@ -32,7 +34,7 @@ export function UsersAdmin({ state, churchId }: { state: State; churchId?: strin
   const isAccount = (m: Member) => m.email.endsWith(`@${ACCOUNT_DOMAIN}`)
 
   const refresh = () => listMembers().then(setMembers).catch(e => setError((e as Error).message))
-  useEffect(() => { void refresh() }, [])
+  useEffect(() => { void refresh(); void alertPhones().then(setPhones) }, [])
 
   // Sugiere el usuario según el espacio y el rol: secretaria.maldonado, tesoreria.salto, comite.jovenes.
   useEffect(() => {
@@ -181,6 +183,7 @@ export function UsersAdmin({ state, churchId }: { state: State; churchId?: strin
             <div>
               <strong>{m.display_name || loginName(m.email)}</strong>
               <small>{loginName(m.email)} · {spaceLabel(m)} · {m.role}</small>
+              {phones && <small className={`alert-badge${phones.get(m.id) ? ' on' : ''}`}>{phones.get(m.id) ? 'Avisos activados' : 'Sin avisos en el celular'}</small>}
             </div>
             <div className="users-admin-actions">
               {(isNational || isAccount(m)) && (

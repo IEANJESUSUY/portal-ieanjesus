@@ -3,8 +3,9 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { KeyRound, MessageCircle, Trash2, UserPlus } from 'lucide-react'
 import { NATIONAL_COMMITTEES } from '../../shared/catalog.mjs'
-import { cloudEnabled, createLocalAccount, listLocalMembers, loginName, removeLocalMember, setMemberPassword, type LocalMember } from '../cloud'
+import { alertPhones, cloudEnabled, createLocalAccount, listLocalMembers, loginName, removeLocalMember, setMemberPassword, type LocalMember } from '../cloud'
 import { suggestPassword } from '../passwords'
+import '../components/phone-alerts.css'
 import { normalizeText, plural, type State } from '../utils'
 import { JUNTA, localCommitteeName } from './model'
 
@@ -26,6 +27,7 @@ export function LocalAccounts({ state, churchId, start = '' }: { state: State; c
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState(suggestPassword)
   const [members, setMembers] = useState<LocalMember[]>([])
+  const [phones, setPhones] = useState<Map<string, number> | null>(null)
   const [created, setCreated] = useState<{ user: string; password: string; space: string; name: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -41,7 +43,7 @@ export function LocalAccounts({ state, churchId, start = '' }: { state: State; c
     if (demo) return
     try { setMembers(await listLocalMembers()) } catch (e) { setError((e as Error).message) }
   }
-  useEffect(() => { void refresh() }, [])
+  useEffect(() => { void refresh(); if (!demo) void alertPhones().then(setPhones) }, [])
 
   // Usuario sugerido: damas.maldonado, junta.maldonado, celula.centro.maldonado.
   useEffect(() => {
@@ -138,6 +140,7 @@ export function LocalAccounts({ state, churchId, start = '' }: { state: State; c
               <strong>{m.display_name || loginName(m.email)}</strong>
               <small>{spaceLabel(m)}{!churchId && m.church_id ? ` · ${state.churches.find(c => c.id === m.church_id)?.name || ''}` : ''} · {loginName(m.email)}</small>
               <small>{lastSeen(m.last_seen)}</small>
+              {phones && m.kind !== 'fotos' && <small className={`alert-badge${phones.get(m.id) ? ' on' : ''}`}>{phones.get(m.id) ? 'Avisos activados' : 'Sin avisos en el celular'}</small>}
             </div>
             <div className="users-admin-actions">
               <button type="button" className="secondary-action compact-btn" disabled={busy} aria-label={`Nueva contraseña para ${m.display_name || loginName(m.email)}`}

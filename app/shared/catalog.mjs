@@ -340,6 +340,17 @@ export const catalog = {
       notes
     ]
   },
+  // Luz, agua, internet…: cuándo vencen, para que el Portal lo recuerde (no lleva el monto).
+  serviceBills: {
+    title: 'Vencimientos de servicios',
+    fields: [
+      name,
+      church,
+      field('nextDue', 'Próximo vencimiento', 'date', true),
+      field('every', 'Cada cuánto se paga', 'select', true, ['Cada mes', 'Cada 2 meses', 'Cada 3 meses', 'Cada 6 meses', 'Una vez por año']),
+      field('status', 'Estado', 'select', true, ['Activo', 'Inactivo'])
+    ]
+  },
   nationalActivities: {
     title: 'Actividades nacionales',
     fields: [
@@ -486,7 +497,7 @@ export function validateRecord(collection, input, lookup) {
 
   // Conserva el ámbito específico de un lugar de predicación sin perder la
   // congregación madre que se usa para consolidar sus datos.
-  if (['people', 'families', 'events', 'transactions', 'serviceSchedules', 'monthlyReports', 'groups', 'cellReports', 'designRequests', 'socialMetrics', 'messages'].includes(collection)) {
+  if (['people', 'families', 'events', 'transactions', 'serviceSchedules', 'monthlyReports', 'groups', 'cellReports', 'serviceBills', 'designRequests', 'socialMetrics', 'messages'].includes(collection)) {
     const preachingPlaceId = String(input.preachingPlaceId || '').trim()
     if (preachingPlaceId) record.preachingPlaceId = preachingPlaceId
   }
@@ -688,6 +699,7 @@ export function validateState(inputState, generateId = () => Math.random().toStr
     'groups',
     'cellReports',
     'transactions',
+    'serviceBills',
     'localActivities',
     'localMoney',
     'committeeReports',

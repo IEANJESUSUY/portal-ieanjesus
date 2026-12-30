@@ -46,6 +46,7 @@ import {
 import { empty as emptyState, localApi } from './local-data'
 import { CloudLogin } from './components/CloudLogin'
 import { UsersAdmin } from './components/UsersAdmin'
+import { PhoneAlerts } from './components/PhoneAlerts'
 import { BulkWhatsApp } from './components/BulkWhatsApp'
 import { createDemoState } from './demo-data'
 import { OperationalHome } from './components/OperationalHome'
@@ -54,7 +55,7 @@ import { CalendarModule, CalendarPreviewCard, EventModal, filterEventsForWorkspa
 import { whatsappLink } from './whatsapp'
 import { useTableLabels } from './useTableLabels'
 import { changeOwnPassword, cloudApi, cloudEnabled } from './cloud'
-import { EXPENSE_ITEMS, FIXED_EXPENSES, expenseItemOf } from './finance'
+import { BILL_EVERY, billStatus, EXPENSE_ITEMS, FIXED_EXPENSES, expenseItemOf } from './finance'
 import { type AttendanceStats, attendanceIndex, lastSeenLabel } from './attendance'
 import { computeAlerts, publishAlerts } from './alerts'
 import { activeRole, can, canSeePath, roleOf } from './roles'
@@ -1693,7 +1694,7 @@ function birthdayHint(days: number | null) {
 }
 
 // Servicios fijos del mes (luz, agua, internet…): cuáles ya se anotaron y cuáles faltan.
-function FixedExpensesCard({ rows, onAdd }: { rows: Row[]; onAdd: (item: string) => void }) {
+function FixedExpensesCard({ rows, bills, onAdd, onSaveBill }: { rows: Row[]; bills: Row[]; onAdd: (item: string) => void; onSaveBill?: (bill: Row) => Promise<unknown> }) {
   const month = today().slice(0, 7)
   const since = new Date()
   since.setMonth(since.getMonth() - 3)
@@ -1703,7 +1704,9 @@ function FixedExpensesCard({ rows, onAdd }: { rows: Row[]; onAdd: (item: string)
     const ofItem = expenses.filter(r => expenseItemOf(r) === item.label)
     const thisMonth = ofItem.filter(r => String(r.date || '').startsWith(month))
     const usual = ofItem.some(r => String(r.date || '').slice(0, 7) >= sinceKey)
-    return { item, paid: thisMonth.reduce((sum, r) => sum + Number(r.amount || 0), 0), done: thisMonth.length > 0, usual }
+    const bill = bills.find(b => b.name === item.label && b.status !== 'Inactivo')
+    const due = bill && billStatus(bill, expenses, today())
+    return { item, due, paid: thisMonth.reduce((sum, r) => sum + Number(r.amount || 0), 0), done: thisMonth.length > 0 || Boolean(due?.paid), usual: usual || Boolean(bill) }
   })
   // Se muestran los servicios que la iglesia suele pagar; si todavía no anotó ninguno, todos.
   const shown = items.some(i => i.usual || i.done) ? items.filter(i => i.usual || i.done) : items
@@ -1719,7 +1722,7 @@ function FixedExpensesCard({ rows, onAdd }: { rows: Row[]; onAdd: (item: string)
         <span className={`count-pill${pending ? ' warn' : ''}`}>{pending ? `${pending} por anotar` : 'Todo anotado'}</span>
       </div>
       <div className="fixed-expenses-grid">
-        {shown.map(({ item, paid, done }) => (
+        {shown.map(({ item, paid, done, due }) => (
           <button
             key={item.label}
             type="button"
@@ -1728,7 +1731,8 @@ function FixedExpensesCard({ rows, onAdd }: { rows: Row[]; onAdd: (item: string)
             aria-label={done ? `${item.label}: anotado ${money(paid)}. Anotar otro pago` : `Anotar el pago de ${item.label}`}
           >
             <strong>{item.label}</strong>
-            <span>{done ? `✓ ${money(paid)}` : 'Anotar pago'}</span>
+            <span>{done ? (paid ? `✓ ${money(paid)}` : '✓ Anotado') : 'Anotar pago'}</span>
+            {due && !done && <small>Vence el {formatDate(due.due).slice(0, 5)}</small>}
           </button>
         ))}
         {hidden.length > 0 && (
@@ -1738,7 +1742,64 @@ function FixedExpensesCard({ rows, onAdd }: { rows: Row[]; onAdd: (item: string)
           </button>
         )}
       </div>
+      {onSaveBill && <BillDates bills={bills} onSave={onSaveBill} />}
     </section>
+  )
+}
+
+// Cuándo vence cada servicio y cada cuánto se paga: con eso el Portal avisa a tiempo.
+function BillDates({ bills, onSave }: { bills: Row[]; onSave: (bill: Row) => Promise<unknown> }) {
+  const active = bills.filter(b => b.status !== 'Inactivo')
+  const [draft, setDraft] = useState({ name: '', nextDue: '', every: 'Cada mes' })
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pick = (name: string) => {
+    const bill = active.find(b => b.name === name)
+    setDraft(bill ? { name, nextDue: billStatus(bill, [], today()).due, every: bill.every } : { name, nextDue: '', every: 'Cada mes' })
+    setMessage('')
+  }
+  async function store(values: Partial<Row>, text: string) {
+    setBusy(true)
+    try {
+      await onSave({ ...values, id: bills.find(b => b.name === values.name)?.id || '' } as Row)
+      setDraft({ name: '', nextDue: '', every: 'Cada mes' })
+      setMessage(text)
+    } catch (e) {
+      setMessage((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <details className="bill-dates">
+      <summary>Fechas de pago y recordatorios</summary>
+      <p>Poné qué día vence cada servicio. El Portal avisa 3 días antes y el mismo día, si todavía no se anotó el pago.</p>
+      {active.length > 0 && (
+        <ul>
+          {active.map(b => (
+            <li key={b.id}>
+              <span><strong>{b.name}</strong> vence el {formatDate(billStatus(b, [], today()).due).slice(0, 5)} · {String(b.every).toLowerCase()}</span>
+              <button type="button" className="secondary-action compact-btn" disabled={busy} onClick={() => pick(b.name)} aria-label={`Cambiar la fecha de ${b.name}`}>Cambiar</button>
+              <button type="button" className="secondary-action compact-btn" disabled={busy} onClick={() => void store({ ...b, status: 'Inactivo' }, `Listo: ya no se avisa por ${b.name}.`)} aria-label={`Quitar el recordatorio de ${b.name}`}>Quitar</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={e => { e.preventDefault(); void store({ ...draft, status: 'Activo' }, `Guardado: te avisamos cuando se acerque el pago de ${draft.name}.`) }}>
+        <label><span>Servicio</span>
+          <select required value={draft.name} onChange={e => pick(e.target.value)}>
+            <option value="">Elegir…</option>
+            {FIXED_EXPENSES.map(item => <option key={item.label}>{item.label}</option>)}
+          </select>
+        </label>
+        <label><span>Próximo vencimiento</span><input type="date" required min={today()} value={draft.nextDue} onChange={e => setDraft(d => ({ ...d, nextDue: e.target.value }))} /></label>
+        <label><span>Cada cuánto se paga</span>
+          <select value={draft.every} onChange={e => setDraft(d => ({ ...d, every: e.target.value }))}>{Object.keys(BILL_EVERY).map(every => <option key={every}>{every}</option>)}</select>
+        </label>
+        <button type="submit" className="primary-action" disabled={busy}>Guardar fecha</button>
+      </form>
+      {message && <p role="status">{message}</p>}
+    </details>
   )
 }
 
@@ -1750,6 +1811,7 @@ function Directory({
   scope,
   query,
   edit,
+  onSaveBill,
   onOpenMatcher,
   onImport,
   committeeKey,
@@ -1761,6 +1823,7 @@ function Directory({
   scope: string
   query: string
   edit: (c: string, r: Row) => void
+  onSaveBill?: (bill: Row) => Promise<unknown>
   onOpenMatcher?: () => void
   onImport?: () => void
   committeeKey?: string
@@ -1998,6 +2061,8 @@ function Directory({
       {collection === 'transactions' && scope && !committeeKey && !readOnly && (
         <FixedExpensesCard
           rows={baseRows}
+          bills={(state.serviceBills || []).filter(b => (b.preachingPlaceId || b.churchId) === scope)}
+          onSaveBill={onSaveBill}
           onAdd={item => edit('transactions', { id: '', churchId: scope, direction: 'Egreso', category: 'Gasto', subCategory: item, financialStatus: 'Registrado', date: today() })}
         />
       )}
@@ -6607,6 +6672,7 @@ export default function CRM({
         'monthlyReports',
         'groups',
         'cellReports',
+        'serviceBills',
         'localActivities',
         'localMoney',
         'committeeReports',
@@ -6636,7 +6702,7 @@ export default function CRM({
     // El espacio nacional consulta los registros locales; solo modifica el estado de recepción de informes.
     if (wsType === 'national_admin') {
       const localCollections = new Set([
-        'people', 'families', 'transactions', 'serviceSchedules', 'groups', 'cellReports',
+        'people', 'families', 'transactions', 'serviceSchedules', 'groups', 'cellReports', 'serviceBills',
         'localActivities', 'localMoney', 'committeeReports', 'designRequests', 'socialMetrics', 'committeeMembers', 'attendance'
       ])
       if (localCollections.has(collection) && !(fromForm && ['people', 'families'].includes(collection) && recordToSave.churchId)) {
@@ -7019,6 +7085,7 @@ export default function CRM({
           <Directory
             collection={collection}
             state={state}
+            onSaveBill={bill => save('serviceBills', bill)}
             scope={activeScope}
             query={query}
             edit={(c, r) => setEditor({ collection: c, row: r })}
@@ -7305,6 +7372,7 @@ function Configuration({ state, onRestore, allowRestore = true, showUsers = fals
         </div>
       </div>
 
+      {cloudEnabled() && <div className="restore-box"><h3>Avisos en el celular</h3><PhoneAlerts door="nacional" /></div>}
       {cloudEnabled() && <OwnPassword />}
       {showUsers && <UsersAdmin state={state} churchId={usersChurchId} />}
 

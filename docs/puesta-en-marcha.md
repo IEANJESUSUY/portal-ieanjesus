@@ -133,6 +133,37 @@ Queda con el ícono del Portal y se abre a pantalla completa.
 queda en el celular, arriba aparece "1 cambio guardado en este celular", y se envía solo cuando vuelve
 la señal. El Portal también abre sin señal con los últimos datos que tenía.
 
+## Paso 7 · Avisos en el celular (con el Portal cerrado)
+
+Llegan como los de cualquier aplicación, con el ícono del Portal. Son gratis. Se hace una sola vez:
+
+1. En Supabase → **SQL Editor → New query**: pegá otra vez todo
+   [`app/supabase/schema.sql`](../app/supabase/schema.sql) → **Run**. No borra nada.
+2. En Supabase → **Edge Functions → Deploy a new function → Via Editor**. Nombre: `avisos` (así, en
+   minúscula). Borrá lo que aparece, pegá todo
+   [`app/supabase/functions/avisos/index.ts`](../app/supabase/functions/avisos/index.ts) → **Deploy**.
+3. En esa función, pestaña **Details** (o *Settings*): apagá **Verify JWT** → guardá. La función controla
+   sola quién la llama.
+4. Publicá la versión nueva del Portal (`git push`).
+5. En tu celular: **☰ → Configuración → Avisos en el celular → Activar avisos → Probar aviso**.
+
+No hay claves para copiar: se crean solas la primera vez y quedan guardadas en la base, donde nadie las
+puede leer desde el Portal.
+
+**Cada persona** entra en su celular y toca **Activar avisos** (en el Portal Local, en *Mi cuenta*). En iPhone
+primero hay que agregar el Portal al inicio desde Safari (iOS 16.4 o más nuevo). El pastor ve en la lista de
+cuentas quién los tiene activados.
+
+**La prueba es de 10 personas.** Para cambiar el número, en el SQL Editor:
+
+```sql
+update public.push_config set cupo = 20;   -- o null, para abrirlo a todos
+```
+
+**Si no llegan:** `select * from cron.job_run_details order by start_time desc limit 5;` muestra si el reloj está
+andando, y en **Edge Functions → avisos → Logs** se ve cuántos salieron (sin nombres). Para frenarlos
+todos: `select cron.unschedule('avisos-portal');`. Para volver a prenderlos, se pega otra vez `schema.sql`.
+
 > ¿Y la Play Store? No hace falta para empezar: la app instalada desde el navegador funciona igual.
 > El Portal ya cumple lo que pide Google (política de privacidad, borrar cuenta, sin rastreo). Los pasos
 > y las respuestas para la ficha están en [play-store.md](play-store.md).

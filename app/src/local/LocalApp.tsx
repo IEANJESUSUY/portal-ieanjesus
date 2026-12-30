@@ -5,6 +5,7 @@ import { BellRing, CalendarPlus, ChevronRight, ClipboardList, Eye, EyeOff, FileT
 import { changeOwnPassword, cloudApi, cloudEnabled, cloudSignIn, cloudSignOut, hasCloudSession, localSpaces, OfflineError, openLocalSpace, type LocalSpace } from '../cloud'
 import { AttendanceFlow } from '../components/QuickMode'
 import { InstallPrompt } from '../components/InstallPrompt'
+import { PhoneAlerts, usePhoneAlertsPending } from '../components/PhoneAlerts'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { createDemoState } from '../demo-data'
 import { money, plural, today, type Row, type State } from '../utils'
@@ -224,11 +225,24 @@ function Space({ space, demo, many, onSwitch, onLeave }: { space: LocalSpace; de
         <button type="button" aria-label="Mi cuenta" onClick={() => go({ name: 'settings' })}><Settings size={20} /></button>
       </header>
       {!demo && <OfflineBanner />}
+      {!demo && screen.name === 'home' && <AlertsReminder onOpen={() => go({ name: 'settings' })} />}
       <main className="lp-main">
         {state && error && <p className="qm-error" role="alert">{error}</p>}
         {content()}
       </main>
       {!demo && <InstallPrompt />}
+    </div>
+  )
+}
+
+// Invita a activar los avisos hasta que los active (o toque «Ahora no»).
+function AlertsReminder({ onOpen }: { onOpen: () => void }) {
+  const [pending, dismiss] = usePhoneAlertsPending('local')
+  if (!pending) return null
+  return (
+    <div className="phone-alerts-invite">
+      <button type="button" className="qm-reminder" onClick={onOpen}><BellRing size={20} /><span>Activá los avisos en este celular</span><ChevronRight size={20} /></button>
+      <button type="button" className="qm-link" onClick={dismiss}>Ahora no</button>
     </div>
   )
 }
@@ -418,6 +432,7 @@ function Preferences({ space, demo, many, onSwitch, onLeave, onBack }: { space: 
   return (
     <section className="qm qm-flow lp-form">
       <FlowHeader title="Mi cuenta" step={space.display_name || space.role} onBack={onBack} />
+      {!demo && <div className="qm-card"><PhoneAlerts door="local" /></div>}
       {!demo && (
         <form className="qm-card" onSubmit={submit}>
           <label className="qm-field"><span>Contraseña nueva</span><input type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} placeholder="Al menos 8 letras o números" /></label>

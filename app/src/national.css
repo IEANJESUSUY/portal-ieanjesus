@@ -157,20 +157,6 @@
 .cloud-login-consent input { width: 22px; height: 22px; min-height: 0; margin: 1px 0 0; flex: none; accent-color: #243b70; }
 .cloud-login-consent a { color: #243b70; font-weight: 700; }
 
-/* Invitación a instalar la aplicación */
-.install-prompt {
-  position: fixed; left: 50%; bottom: 84px; z-index: 1200; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 12px; width: min(560px, calc(100% - 24px)); padding: 12px 14px;
-  border: 1px solid #dce7f2; border-radius: 18px; background: #fff; box-shadow: 0 14px 40px rgba(12, 36, 75, .18);
-  animation: qm-pop-card .25s ease-out;
-}
-.install-prompt img { width: 44px; height: 44px; border-radius: 12px; flex: none; }
-.install-prompt div { display: grid; gap: 2px; flex: 1; min-width: 0; color: #12305a; font-size: 14px; }
-.install-prompt div span { color: #5b6f82; }
-.install-prompt div svg { vertical-align: -2px; }
-.install-prompt .primary-action { flex: none; min-height: 42px; }
-.install-prompt-close { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 10px; background: transparent; color: #5b6f82; cursor: pointer; }
-@media (min-width: 901px) { .install-prompt { bottom: 24px; } }
 
 @media (max-width: 700px) {
   .nd-head { padding: 18px; }
