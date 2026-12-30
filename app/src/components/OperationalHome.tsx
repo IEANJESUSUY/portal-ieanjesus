@@ -1,3 +1,4 @@
+import { formatDate } from '../utils'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -91,12 +92,12 @@ export function OperationalHome({
           <span className="eyebrow">Hoy en {workspaceName}</span>
           <h2>Inicio</h2>
           <p>
-            ¿Qué necesitas hacer hoy? ·{' '}
+            ¿Qué necesitás hacer hoy? ·{' '}
             {new Date().toLocaleDateString('es-UY', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
         </div>
       </header>
-      <section className="today-actions" aria-label="Qué necesitas hacer hoy">
+      <section className="today-actions" aria-label="Qué necesitás hacer hoy">
         <Link className="today-action attendance" to="/cultos?pasar=hoy">
           <span className="today-action-icon">
             <ClipboardCheck />
@@ -212,7 +213,7 @@ export function OperationalHome({
               <UsersRound />
               <div>
                 <strong>Completar datos de {incomplete.length} amigos</strong>
-                <small>Falta el celular o la fecha de nacimiento. Puedes hacerlo después del culto.</small>
+                <small>Falta el celular o la fecha de nacimiento. Podés hacerlo después del culto.</small>
               </div>
               <ArrowRight size={18} />
             </Link>
@@ -276,7 +277,7 @@ export function OperationalHome({
                 <div>
                   <strong>{t.name}</strong>
                   <small>
-                    {t.date} · {t.category}
+                    {formatDate(t.date)} · {t.category}
                   </small>
                 </div>
                 <strong>{cash(Number(t.amount))}</strong>

@@ -16,7 +16,9 @@ await run('Panel de la Administración Nacional', async ({ browser, check, watch
   await page.screenshot({ path: `${shots}/nacional.png`, fullPage: true })
 
   await page.locator('.mobile-bottom-nav').getByRole('link', { name: 'Informes' }).click()
-  await page.getByText('Bandeja histórica de informes recibidos').waitFor()
+  await page.getByText('Todos los informes recibidos').waitFor()
+  const drafts = page.locator('.congregation-summary-card', { hasText: 'Borrador' })
+  check(await drafts.count() > 0 && await drafts.getByRole('button', { name: /Confirmar recepción|Observar/ }).count() === 0, 'un informe en borrador no se puede dar por recibido')
   await page.getByRole('button', { name: 'Imprimir resumen' }).click()
   await page.waitForFunction(() => window.__printed > 0)
   check(await page.locator('#report-print-root .ofi-summary tbody tr').count() >= 2, 'Imprimir resumen arma la hoja oficial con cada iglesia')
@@ -33,6 +35,14 @@ await run('Panel de la Administración Nacional', async ({ browser, check, watch
   } else {
     check(await page.getByText(/No hay informes enviados de/).count() === 1, 'si no hay informes del año, lo avisa')
   }
+
+  // La ficha de una iglesia se puede corregir
+  await page.evaluate(() => { location.hash = '#/iglesias' })
+  await page.locator('.crm-table tbody tr', { hasText: 'Congregación Salto' }).getByRole('button', { name: /Abrir/ }).click()
+  await page.locator('dialog[open]').getByLabel('Teléfono').fill('099 000 111')
+  await page.locator('dialog[open]').getByRole('button', { name: 'Guardar' }).click()
+  await page.locator('dialog[open]').waitFor({ state: 'hidden' })
+  check(/099 ?000 ?111/.test(await page.locator('.crm-table tbody tr', { hasText: 'Congregación Salto' }).innerText()), 'la Administración Nacional corrige los datos de una iglesia')
 
   // La ventana para pedir algo a las congregaciones se ve en la pantalla (antes quedaba al fondo de la página)
   await page.evaluate(() => { location.hash = '#/comites' })

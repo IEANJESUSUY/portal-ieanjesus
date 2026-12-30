@@ -68,49 +68,49 @@ function answerFor(question: string) {
   const q = normalize(question)
   if (/asisten|pasar lista|lista de|presentes|falto|falta|ausente|culto/.test(q)) {
     return {
-      text: 'Para pasar asistencia, abre Cultos y asistencia, elige el encuentro y marca a quienes están presentes. Quien no vino queda sin marcar. Revisa el total y guarda la lista.',
+      text: 'La lista la pasa cada congregación: en Cultos se elige el culto, se toca el nombre de cada persona que vino y se guarda.',
       destination: '/cultos', action: 'Ir a Cultos y asistencia'
     }
   }
   if (/diezmo|ofrenda|ingreso|recibir dinero|donacion/.test(q)) {
     return {
-      text: 'En Finanzas elige Nuevo movimiento y luego Ingreso. Completa el concepto, el monto y la fecha; antes de guardar, confirma que el movimiento corresponde a la congregación correcta.',
+      text: 'En Dinero tocá «Anotar dinero» y elegí Ingreso. Poné de qué es, cuánto y la fecha, y guardá.',
       destination: '/finanzas?accion=ingreso', action: 'Registrar un ingreso'
     }
   }
   if (/gasto|egreso|compra|pagar|pago/.test(q)) {
     return {
-      text: 'En Finanzas elige Nuevo movimiento y luego Egreso. Agrega el concepto, la descripción y el importe. Comprueba los datos antes de guardar.',
+      text: 'En Dinero tocá «Anotar dinero» y elegí Egreso. Poné en qué se gastó, cuánto y la fecha, y guardá.',
       destination: '/finanzas?accion=egreso', action: 'Registrar un gasto'
     }
   }
   if (/evento|actividad|calendario|ayuno|devocional|evangelismo|campamento|convencion/.test(q)) {
     return {
-      text: 'En Calendario puedes revisar la agenda y crear un evento. Completa nombre, fecha, modalidad y lugar; los eventos online también pueden incluir el enlace de reunión.',
+      text: 'En Calendario ves la agenda del mes. Para agregar algo tocá «Nuevo evento» y poné el nombre, la fecha y el lugar. Si es online, también podés pegar el enlace.',
       destination: '/calendario', action: 'Abrir Calendario'
     }
   }
   if (/comite|joven|juvenil|damas|caballero|misiones|musica|dominical/.test(q)) {
     return {
-      text: 'En Comités encontrarás las actividades y el seguimiento según el espacio seleccionado. Si buscas el comité juvenil, escribe “jóvenes” en el buscador de arriba para ver accesos relacionados.',
+      text: 'En Comités están las actividades que se mandan a las congregaciones y lo que respondió cada una.',
       destination: '/comites', action: 'Abrir Comités'
     }
   }
   if (/persona|miembro|hermano|familia|visitante|amigo|nino|adulto/.test(q)) {
     return {
-      text: 'Las fichas se administran desde Personas y familias. Usa el buscador para revisar si la persona ya existe; si no aparece, selecciona Agregar persona y completa su ficha.',
+      text: 'Las fichas están en Personas. Para agregar a alguien tocá «Anotar persona de la iglesia» o «Anotar una visita». Si ya estaba cargada, el Portal te avisa.',
       destination: '/personas', action: 'Abrir Personas y familias'
     }
   }
   if (/celula|grupo de amistad/.test(q)) {
     return {
-      text: 'Las células y grupos de amistad se consultan en Células. En Administración Nacional primero elige una congregación para ver su información local.',
+      text: 'Las células están en la pestaña Células, al lado de Personas. Desde Administración Nacional, primero elegí la congregación.',
       destination: '/celulas', action: 'Abrir Células'
     }
   }
   if (/informe|reporte|resumen/.test(q)) {
     return {
-      text: 'En Informes puedes preparar el período, revisar el resumen y consultar el detalle por congregación. Selecciona primero la congregación cuando el sistema te lo solicite.',
+      text: 'En Informes ves qué congregación ya mandó el suyo, lo abrís, confirmás que lo recibiste y podés descargar los del año en PDF.',
       destination: '/informes', action: 'Abrir Informes'
     }
   }
@@ -122,7 +122,7 @@ function answerFor(question: string) {
   }
   if (/cuenta|usuario|contrasena|clave|acceso|entrar|perfil/.test(q)) {
     return {
-      text: cloudEnabled() ? 'Cada persona entra con su propia cuenta y ve solo lo suyo. A los líderes de comités, células y junta les das acceso en Personas → Comités → «Dar acceso a un líder». Si alguien pierde la contraseña, desde ahí mismo se la cambiás.' : 'Esta copia está en preparación local: todavía no tiene cuentas individuales conectadas para Pastor, Secretaría y Tesorería. El selector de espacios cambia la vista local, pero no autentica a otra persona. Si necesitas ayuda con el acceso, puedes escribir por WhatsApp.',
+      text: cloudEnabled() ? 'Cada persona entra con su propia cuenta y ve solo lo suyo. A los líderes de comités, células y junta les das acceso en Personas → Comités → «Dar acceso a un líder». Si alguien pierde la contraseña, desde ahí mismo se la cambiás.' : 'Esta copia está en preparación local: todavía no tiene cuentas individuales conectadas para Pastor, Secretaría y Tesorería. El selector de espacios cambia la vista local, pero no autentica a otra persona. Si necesitás ayuda, escribinos por WhatsApp.',
       destination: '/configuracion', action: 'Ver Configuración'
     }
   }
@@ -133,7 +133,7 @@ function answerFor(question: string) {
     }
   }
   return {
-    text: 'Puedo orientarte con asistencia, personas, finanzas, calendario, comités, células, entregas e informes. Escribe qué quieres hacer, por ejemplo: “pasar lista” o “registrar una ofrenda”. Si prefieres, te comunico por WhatsApp con una persona.',
+    text: 'Puedo orientarte con asistencia, personas, finanzas, calendario, comités, células, entregas e informes. Escribí qué querés hacer, por ejemplo: “anotar una ofrenda” o “ver informes”. Si preferís, te comunico por WhatsApp con una persona.',
     destination: undefined,
     action: undefined
   }
@@ -241,8 +241,8 @@ export function HelpChat({ workspaceName = 'Portal Nacional', local = false }: {
             <input
               value={draft}
               onChange={event => setDraft(event.target.value)}
-              placeholder="Escribe tu consulta…"
-              aria-label="Escribe tu consulta"
+              placeholder="Escribí tu consulta…"
+              aria-label="Escribí tu consulta"
             />
             <button type="submit" disabled={!draft.trim()} aria-label="Enviar consulta"><Send size={17} /></button>
           </form>
@@ -264,7 +264,7 @@ export function HelpChat({ workspaceName = 'Portal Nacional', local = false }: {
         aria-expanded={open}
         onClick={openPanel}
       >
-        {open ? <X size={22} /> : <><MessageCircle size={21} /><span>¿Necesitas ayuda?</span></>}
+        {open ? <X size={22} /> : <><MessageCircle size={21} /><span>¿Necesitás ayuda?</span></>}
       </button>
     </div>
   )

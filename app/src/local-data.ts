@@ -945,7 +945,7 @@ export function prepareRecord(state: Data, collection: string, body: any): Recor
   let id = body.id
   if (collection === 'attendance') {
     const event = lookup('events', body.eventId)
-    if (!event) throw new Error('Selecciona un encuentro existente.')
+    if (!event) throw new Error('Elegí un encuentro de la lista.')
     const people = [...new Set<string>(body.people || [])]
     if (people.some(personId => !lookup('people', personId) || (event.churchId && lookup('people', personId)?.churchId !== event.churchId))) {
       throw new Error('Hay personas de otra congregación.')
@@ -1059,6 +1059,6 @@ export async function localApi(path: string, body?: any): Promise<any> {
       } catch (error) { failure = error as Error; tx.abort() }
     }
     tx.oncomplete = () => { db.close(); resolve(result) }
-    tx.onabort = tx.onerror = () => { db.close(); reject(failure || new Error('No se pudo guardar. Comprueba el espacio disponible y exporta un respaldo.')) }
+    tx.onabort = tx.onerror = () => { db.close(); reject(failure || new Error('No se pudo guardar. Fijate si queda espacio en el equipo y descargá una copia.')) }
   })
 }

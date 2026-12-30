@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, CalendarDays, FileText, TrendingDown, TrendingUp } from 'lucide-react'
 import { CalendarPreviewCard } from './CalendarModule'
-import { type Row, type State, money, today } from '../utils'
+import { type Row, type State, money, plural, today } from '../utils'
 import { isFixedExpense } from '../finance'
 
 const isTithe = (row: Row) => /diezmo/i.test([row.category, row.name, row.description, row.subCategory].filter(Boolean).join(' '))
@@ -110,7 +110,7 @@ export function NationalDashboard({ state, workspaceName }: { state: State; work
     { label: 'Informes del mes', value: `${pct(reportsSent, rows.length)}%`, note: `${reportsSent} de ${rows.length} enviados`, tone: reportsSent === rows.length ? 'good' : 'warn', to: '/informes' },
     { label: 'Asistencia por culto', value: String(attendanceAvg), note: 'promedio nacional', trend: <Trend now={attendanceAvg} before={attendancePrev} />, to: '/informes' },
     { label: 'Visitas por culto', value: String(visitorsAvg), note: `${pct(visitorsAvg, attendanceAvg)}% de la asistencia`, to: '/personas' },
-    { label: 'Personas', value: String(sum('members')), note: `de la iglesia · ${sum('visits')} visitas · ${sum('newPeople')} nuevas en el mes`, to: '/personas' },
+    { label: 'Personas', value: String(sum('members')), note: `de la iglesia · ${plural(sum('visits'), 'visita', 'visitas')} · ${plural(sum('newPeople'), 'nueva', 'nuevas')} en el mes`, to: '/personas' },
     { label: 'Bautismos en el año', value: String(sum('baptismsYear')), note: `en ${month.slice(0, 4)}, con fecha`, to: '/personas' },
     { label: 'Balance del mes', value: money(income - expenses), note: `${income ? pct(income - expenses, income) : 0}% de lo que entró · sin diezmos`, tone: income >= expenses ? 'good' : 'bad', to: '/finanzas' },
     { label: 'Entregas recibidas', value: `${pct(answered, requests)}%`, note: `${answered} de ${requests}`, tone: answered === requests ? 'good' : 'warn', to: '/comites' },
@@ -201,11 +201,11 @@ export function NationalDashboard({ state, workspaceName }: { state: State; work
                   return (
                     <tr key={ch.id}>
                       <td><strong>{ch.name}</strong><small style={{ display: 'block' }}>{ch.pastor || 'Pastor por asignar'}</small></td>
-                      <td><span className={`nd-light ${light}`}>{!f.lastActivity ? 'Sin uso' : days === 0 ? 'Hoy' : `Hace ${days} días`}</span></td>
+                      <td><span className={`nd-light ${light}`}>{!f.lastActivity ? 'Sin uso' : days === 0 ? 'Hoy' : days === 1 ? 'Ayer' : `Hace ${days} días`}</span></td>
                       <td><span className={`status-pill status-${f.reportStatus}`}>{f.reportStatus}</span></td>
-                      <td>{f.services ? <>{f.attendanceAvg} <small>({f.services} cultos)</small></> : '—'}</td>
+                      <td>{f.services ? <>{f.attendanceAvg} <small>({plural(f.services, 'culto', 'cultos')})</small></> : '—'}</td>
                       <td>{f.services ? f.visitorsAvg : '—'}</td>
-                      <td>{f.members} <small>+ {f.visits} visitas{f.newPeople ? ` · ${f.newPeople} nuevas` : ''}</small></td>
+                      <td>{f.members} <small>+ {plural(f.visits, 'visita', 'visitas')}{f.newPeople ? ` · ${f.newPeople} nuevas` : ''}</small></td>
                       <td>{f.requests ? `${pct(f.answered, f.requests)}% (${f.answered}/${f.requests})` : '—'}</td>
                       <td className={f.income - f.expenses < 0 ? 'nd-negative' : ''}>{money(f.income - f.expenses)}</td>
                       <td>{f.expenses ? `${f.fixedShare}% de los gastos` : '—'}</td>

@@ -16,6 +16,7 @@ import {
   Video
 } from 'lucide-react'
 import { EVENT_CATEGORIES, NATIONAL_COMMITTEES } from '../../shared/catalog.mjs'
+import { formatDate, plural, WEEKDAYS } from '../utils'
 
 type Row = { id: string; [key: string]: any }
 type State = Record<string, Row[]>
@@ -237,7 +238,7 @@ export function CalendarPreviewCard({
               )
             })
           ) : (
-            <p className="quiet-empty">No hay eventos próximos programados para este período.</p>
+            <p className="quiet-empty">Todavía no hay próximas actividades.</p>
           )}
         </div>
       </div>
@@ -312,6 +313,17 @@ export function CalendarModule({
   const dayEvents = selectedDate ? eventsByDate.get(selectedDate) || [] : []
   const agendaSource = selectedDate ? dayEvents : filteredEvents.filter(e => e.date >= now)
   const agendaEvents = agendaSource.slice(0, agendaLimit)
+  // Los cultos de todas las semanas también son próximos, aunque todavía nadie haya pasado lista.
+  const filtering = Boolean(selectedDate || eventSearch.trim() || categoryFilter !== 'Todas')
+  const weekly = !scope || filtering ? [] : (state.serviceSchedules || [])
+    .filter(s => (s.churchId === scope || s.preachingPlaceId === scope) && s.status !== 'Inactivo' && WEEKDAYS.includes(s.day))
+    .map(s => {
+      const date = new Date()
+      date.setDate(date.getDate() + ((WEEKDAYS.indexOf(s.day) - date.getDay() + 7) % 7))
+      return { ...s, date: date.toLocaleDateString('sv-SE') } as Row
+    })
+    .filter(s => !workspaceEvents.some(e => e.date === s.date && (e.scheduleId === s.id || !e.time || e.time === s.time)))
+    .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))
 
   const monthTotalEvents = filteredEvents.filter(e => e.date?.startsWith(yearMonth)).length
   const nationalCount = filteredEvents.filter(e => !e.churchId || e.committeeKey).length
@@ -328,7 +340,7 @@ export function CalendarModule({
               : 'Agenda Congregacional'}
           </span>
           <h2>Calendario y eventos</h2>
-          <p>{filteredEvents.length} registros encontrados · {monthTotalEvents} en {formatMonthTitle(yearMonth)}</p>
+          <p>{plural(monthTotalEvents, 'actividad', 'actividades')} en {formatMonthTitle(yearMonth).toLowerCase()} · {filteredEvents.length} en total</p>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <div className="calendar-view-tabs" role="tablist" aria-label="Modo de vista del calendario">
@@ -389,7 +401,7 @@ export function CalendarModule({
           <input
             type="search"
             aria-label="Buscar eventos"
-            placeholder="Buscar por nombre, lugar o actividad"
+            placeholder="Buscar una actividad"
             value={eventSearch}
             onChange={e => setEventSearch(e.target.value)}
           />
@@ -523,8 +535,8 @@ export function CalendarModule({
           <aside className="calendar-agenda-panel" aria-label="Agenda de eventos">
             <div className="calendar-agenda-header">
               <div>
-                <span className="eyebrow">{selectedDate ? `Día seleccionado: ${selectedDate}` : 'Agenda programada'}</span>
-                <h3>{selectedDate ? `Actividades del ${selectedDate}` : 'Próximos encuentros y eventos'}</h3>
+                <span className="eyebrow">{selectedDate ? `Día elegido: ${formatDate(selectedDate)}` : 'Agenda programada'}</span>
+                <h3>{selectedDate ? `Actividades del ${formatDate(selectedDate)}` : 'Próximos encuentros y eventos'}</h3>
               </div>
               {selectedDate && (
                 <button type="button" className="text-button" onClick={() => setSelectedDate('')}>
@@ -534,6 +546,19 @@ export function CalendarModule({
             </div>
 
             <div className="calendar-agenda-list">
+              {weekly.length > 0 && (
+                <ul className="calendar-weekly">
+                  {weekly.map(s => (
+                    <li key={s.id}>
+                      <CalendarDays size={18} />
+                      <div>
+                        <strong>{s.name}</strong>
+                        <small>{s.day} {formatDate(s.date).slice(0, 5)}{s.time ? ` · ${s.time} hs` : ''}</small>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {agendaEvents.map(ev => {
                 const cat = getCategoryStyle(ev.kind)
                 const church = state.churches.find(c => c.id === ev.churchId)
@@ -562,7 +587,7 @@ export function CalendarModule({
                     <h4>{ev.name}</h4>
                     <div className="calendar-agenda-meta">
                       <span>
-                        <CalendarDays size={14} /> {ev.date}
+                        <CalendarDays size={14} /> {formatDate(ev.date)}
                         {ev.time ? ` · ${ev.time} hs` : ''}
                       </span>
                       <span>
@@ -594,13 +619,13 @@ export function CalendarModule({
                 )
               })}
 
-              {agendaEvents.length === 0 && (
+              {agendaEvents.length === 0 && weekly.length === 0 && (
                 <div className="friendly-empty">
-                  <span>📅</span>
+                  <span><CalendarDays size={20} /></span>
                   <strong>Sin actividades en esta selección</strong>
                   <p>
                     {selectedDate
-                      ? 'No hay encuentros programados para esta fecha. Puedes crear uno con el botón superior.'
+                      ? 'No hay encuentros programados para esta fecha. Podés crear uno con el botón de arriba.'
                       : 'Todavía no hay eventos programados con estos filtros.'}
                   </p>
                 </div>
@@ -647,7 +672,7 @@ export function CalendarModule({
                       <strong>{ev.name}</strong>
                     </td>
                     <td>{church?.name || ev.scopeAudience || 'Nacional'}</td>
-                    <td>{ev.date}</td>
+                    <td>{formatDate(ev.date)}</td>
                     <td>{ev.time || '—'}</td>
                     <td>
                       <span className="cat-pill" style={{ background: cat.bg, color: cat.fg }}>
@@ -677,7 +702,7 @@ export function CalendarModule({
             </tbody>
           </table>
           {filteredEvents.length === 0 && (
-            <p className="empty-state">Todavía no hay registros con estos filtros. Usa «Nuevo registro» para comenzar.</p>
+            <p className="empty-state">Todavía no hay eventos. Tocá «Nuevo evento» para empezar.</p>
           )}
         </div>
         {filteredEvents.length > adminLimit && (
@@ -968,7 +993,7 @@ export function EventModal({
             Cancelar
           </button>
           <button className="primary-action" disabled={busy}>
-            {busy ? 'Guardando…' : 'Guardar registro'}
+            {busy ? 'Guardando…' : 'Guardar evento'}
           </button>
         </div>
       </form>

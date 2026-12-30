@@ -13,6 +13,9 @@ export type HeaderProps = {
 
 export function Header({ onMenu, workspace, user, onSwitchWorkspace, onLogout }: HeaderProps) {
   const navigate = useNavigate()
+  const name = workspace?.name || 'Portal Nacional'
+  const prefix = /^(Congregación|Comité Nacional de|Comité Nacional|Lugar de Predicación) (?=\S)/i.exec(name)?.[0] || ''
+  const national = name === 'Administración Nacional'
   const [actionQuery, setActionQuery] = useState('')
   const [finderOpen, setFinderOpen] = useState(false)
   const getBadgeClass = (type?: string) => {
@@ -23,9 +26,10 @@ export function Header({ onMenu, workspace, user, onSwitchWorkspace, onLogout }:
   }
 
   const getWorkspaceTypeLabel = (type?: string) => {
+    if (!type) return 'IEANJESÚS Uruguay'
     if (type === 'preaching_place') return 'Lugar de Predicación'
     if (type === 'national_committee') return 'Comité Nacional'
-    if (type === 'national_admin') return 'Administración Nacional'
+    if (type === 'national_admin') return 'IEANJESÚS Uruguay'
     return 'Congregación Local'
   }
 
@@ -40,7 +44,7 @@ export function Header({ onMenu, workspace, user, onSwitchWorkspace, onLogout }:
     { title: 'Abrir informes', description: 'Preparar, entregar o revisar informes', href: '/informes', keywords: 'informe informes reporte reportes mensual mensuales cuatrimestral periodo recepcion supervision nacional' },
     { title: 'Abrir comité de Jóvenes', description: 'Ver actividades, reuniones y seguimiento juvenil', href: '/comites?comite=jovenes', keywords: 'joven jovenes juventud juvenil juveniles adolescente adolescentes retiro campamento comite ministerio actividades reunion encuentro' },
     { title: 'Abrir comités', description: 'Consultar actividades y respuestas', href: '/comites', keywords: 'comite comites ministerio damas musica misiones caballeros escuela dominical obra social' },
-    { title: 'Cambiar de espacio', description: 'Elegir otra congregación de preparación local', href: '__workspace__', keywords: 'iglesia congregacion espacio perfil cambiar pastor secretaria secretario tesorero' }
+    { title: 'Cambiar de espacio', description: 'Entrar a otra congregación o comité', href: '__workspace__', keywords: 'iglesia congregacion espacio perfil cambiar pastor secretaria secretario tesorero' }
   ]
 
   const matchingActions = useMemo(() => {
@@ -91,7 +95,8 @@ export function Header({ onMenu, workspace, user, onSwitchWorkspace, onLogout }:
         </button>
         <div>
           <p>{getWorkspaceTypeLabel(workspace?.type)}</p>
-          <h1>{workspace?.name || 'Portal Nacional'}</h1>
+          {/* En el celular se ve solo lo que cambia («Maldonado»): el tipo de espacio ya está escrito arriba. */}
+          <h1>{prefix && <span className="ws-prefix">{prefix}</span>}{national ? <>Administración<span className="ws-prefix"> Nacional</span></> : name.slice(prefix.length)}</h1>
         </div>
       </div>
 
@@ -101,7 +106,7 @@ export function Header({ onMenu, workspace, user, onSwitchWorkspace, onLogout }:
           <input
             type="search"
             aria-label="Buscar qué hacer"
-            placeholder="¿Qué necesitas hacer?"
+            placeholder="¿Qué necesitás hacer?"
             value={actionQuery}
             onFocus={() => setFinderOpen(true)}
             onChange={event => {
@@ -135,7 +140,7 @@ export function Header({ onMenu, workspace, user, onSwitchWorkspace, onLogout }:
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             ))}
-            {!matchingActions.length && <p>No encontré una coincidencia exacta. Prueba con “jóvenes”, “asistencia”, “diezmo” o “informe”.</p>}
+            {!matchingActions.length && <p>No encontré una coincidencia exacta. Probá con “jóvenes”, “asistencia”, “diezmo” o “informe”.</p>}
             <button type="button" className="action-finder-dismiss" onMouseDown={event => event.preventDefault()} onClick={() => setFinderOpen(false)}>
               Cerrar sugerencias
             </button>

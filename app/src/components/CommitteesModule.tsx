@@ -1,3 +1,4 @@
+import { formatDate } from '../utils'
 import { FormEvent, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -709,7 +710,7 @@ export function LocalChurchCommitteesView({
                       </li>
                     )
                   })}
-                  {linkedMembers.length === 0 && <li>Usa «Editar comité» para agregar más integrantes locales.</li>}
+                  {linkedMembers.length === 0 && <li>Tocá «Editar comité» para agregar más integrantes locales.</li>}
                 </ul>
               </div>
 
@@ -749,7 +750,7 @@ export function LocalChurchCommitteesView({
                       <div>
                         <strong>{ev.name}</strong>
                         <small>
-                          {ev.date} · {ev.time || ''} ·{' '}
+                          {formatDate(ev.date)} · {ev.time || ''} ·{' '}
                           {att ? `${att.people.length + Number(att.visitors || 0)} asistentes` : 'Lista pendiente'}
                         </small>
                       </div>
@@ -773,7 +774,7 @@ export function LocalChurchCommitteesView({
                     <div>
                       <strong>{t.name}</strong>
                       <small>
-                        {t.date} · {t.direction}
+                        {formatDate(t.date)} · {t.direction}
                       </small>
                     </div>
                     <strong>{money(Number(t.amount || 0))}</strong>

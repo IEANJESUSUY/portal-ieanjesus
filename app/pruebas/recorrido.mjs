@@ -49,7 +49,7 @@ await run('Recorrido completo de una congregación', async ({ browser, check, wa
   await person.locator('.photo-picker-row input[type=file]').setInputFiles(photo)
   await person.locator('.photo-preview-chip img').waitFor()
   check(true, 'la foto de la persona se carga')
-  await person.getByRole('button', { name: /Guardar amigo|Guardar persona/ }).click()
+  await person.getByRole('button', { name: /Guardar visita|Guardar persona/ }).click()
   await page.waitForTimeout(500)
   if (await page.getByRole('button', { name: /Es otra persona|Guardar igual|Crear nueva/ }).count()) await page.getByRole('button', { name: /Es otra persona|Guardar igual|Crear nueva/ }).first().click()
   await page.locator('dialog.record-dialog[open]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined)

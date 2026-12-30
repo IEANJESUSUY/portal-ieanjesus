@@ -131,6 +131,9 @@ export async function cloudSignUp(email: string, password: string) {
 
 export async function cloudSignOut() {
   const session = readSession()
+  // La sesión se borra primero y al instante: si no, la pantalla de entrada la encuentra y vuelve a entrar sola.
+  writeSession(null)
+  cache = null
   // En un celular compartido no queda la copia de los datos de esta persona. Lo que guardó sin
   // señal y todavía no se envió se conserva (solo para su usuario) y se manda cuando vuelva a entrar.
   if (session) {
@@ -140,8 +143,6 @@ export async function cloudSignOut() {
     }).catch(() => undefined)
     try { localStorage.removeItem(`pn_cloud_spaces:${session.user.id}`); localStorage.removeItem(`pn_local_spaces:${session.user.id}`) } catch { /* sin almacenamiento */ }
   }
-  writeSession(null)
-  cache = null
   if (session) {
     await fetch(`${URL_BASE}/auth/v1/logout`, {
       method: 'POST',
@@ -492,6 +493,19 @@ export async function assignMember(input: { email: string; spaceType: string; ch
       p_display_name: input.displayName || ''
     })
   })
+}
+
+// Las respuestas del formulario de Google, tal como están en la hoja (supabase/formulario.sql).
+export async function formRows(): Promise<{ rows: string[][]; updatedAt: string }> {
+  let result: { rows: string[][]; updated_at: string | null } | null
+  try {
+    result = await rest('rpc/form_rows', { method: 'POST', body: '{}' })
+  } catch (e) {
+    if (e instanceof OfflineError) throw new Error('Sin señal: conectate a internet para traer las respuestas.')
+    throw /permiso|actualizar la base/i.test((e as Error).message) ? new Error('Falta conectar el formulario con el Portal. Mientras tanto, elegí el archivo.') : e
+  }
+  if (!result?.updated_at) throw new Error('El formulario todavía no mandó respuestas. Mientras tanto, elegí el archivo.')
+  return { rows: result.rows, updatedAt: result.updated_at }
 }
 
 export const removeMember = (id: string) => rest('rpc/remove_membership', { method: 'POST', body: JSON.stringify({ p_id: id }) })

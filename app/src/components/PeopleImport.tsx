@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, FileUp, Link2, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CloudDownload, FileUp, Link2, X } from 'lucide-react'
+import { cloudEnabled, formRows } from '../cloud'
 import { type Row, type State, findPossibleDuplicates, label, normalizeText, today } from '../utils'
 import { TABLE_ACCEPT, fetchGoogleSheet, readTableFile, sheetDate } from '../tables'
 
@@ -60,7 +61,7 @@ function missingData(existing: Row, person: Row) {
 }
 
 // "Congregación Maldonado" y "IEANJESÚS Maldonado" son la misma; "Maldonado Nuevo" es otra.
-const churchKey = (value: unknown) => words(value).filter(w => !['congregacion', 'iglesia', 'ieanjesus', 'lugar', 'predicacion', 'de', 'demo'].includes(w)).join(' ')
+const churchKey = (value: unknown) => words(value).filter(w => !['congregacion', 'iglesia', 'ieanjesus', 'lugar', 'predicacion', 'de', 'el', 'la', 'demo'].includes(w)).join(' ')
 
 const isYes = (value = '') => /^s[ií]/i.test(value.trim())
 
@@ -70,7 +71,9 @@ function readResponses(rows: string[][], state: State, scope: string) {
   if (rows.length < 2) throw new Error('La planilla no tiene respuestas: solo encontré la fila de títulos.')
   const headers = rows[0].map(normalizeText)
   // Las preguntas de los hijos y del esposo/a van aparte: también dicen "nombre" y "nacimiento".
-  const relative = (h: string) => /hij[oa]|espos[oa]/.test(h)
+  // La autorización también puede nombrar a los hijos ("guarde mis datos y los de mis hijos"): no es un dato de ellos.
+  const asksConsent = (h: string) => /acepto|autoriz|consent/.test(h)
+  const relative = (h: string) => /hij[oa]|espos[oa]/.test(h) && !asksConsent(h)
   const pick = (test: (header: string) => boolean) => headers.findIndex(h => !relative(h) && test(h))
   const pickRelative = (test: (header: string) => boolean) => headers.findIndex(h => relative(h) && test(h))
   const col = {
@@ -82,23 +85,33 @@ function readResponses(rows: string[][], state: State, scope: string) {
     gender: pick(h => /sexo|genero/.test(h)),
     baptismYear: pick(h => /\bano\b/.test(h) && h.includes('bautiz')),
     baptismDate: pick(h => h.includes('fecha') && /bautism|bautiz/.test(h)),
-    baptized: pick(h => h.includes('bautizad')),
+    baptized: pick(h => h.includes('bautizad') && !asksConsent(h)),
     // "celular" contiene "celula": la columna de la célula es la que no habla del teléfono.
     cell: pick(h => /celula(?!r)/.test(h)),
-    neighborhood: pick(h => h.includes('barrio')),
+    // "Dirección (Ciudad y Barrio)" es una sola respuesta: va a Dirección.
+    neighborhood: pick(h => h.includes('barrio') && !h.includes('direccion')),
     address: pick(h => h.includes('direccion') || h.includes('domicilio')),
     marital: pick(h => h.includes('estado civil')),
     committee: pick(h => h.includes('comite')),
     help: pick(h => h.includes('ayudar') || h.includes('servir')),
-    church: pick(h => /iglesia|congregacion/.test(h) && !/acepto|autoriz|consent/.test(h)),
+    church: pick(h => /iglesia|congregacion/.test(h) && !asksConsent(h)),
     spouse: pickRelative(h => h.includes('espos')),
-    consent: pick(h => /acepto|autoriz|consent/.test(h))
+    consent: pick(asksConsent)
   }
   if (col.name < 0) throw new Error('No encontré la columna "Nombre". ¿Es la hoja de respuestas del formulario?')
   const get = (values: string[], index: number) => (index >= 0 ? values[index] || '' : '').trim()
   if (!scope && col.church < 0) throw new Error('La planilla no dice de qué iglesia es cada persona. Importala desde el espacio de esa congregación.')
   const churches = new Map((state.churches || []).map(c => [churchKey(c.name), c]))
-  const churchOf = (values: string[]) => (col.church < 0 ? scope : churches.get(churchKey(get(values, col.church)))?.id || '')
+  // Si el nombre no es igual, vale la ciudad cuando hay una sola iglesia ahí.
+  const byCity = (key: string) => {
+    const found = (state.churches || []).filter(c => c.isPreachingPlace !== 'Sí' && churchKey(c.city) === key)
+    return found.length === 1 ? found[0] : undefined
+  }
+  const churchOf = (values: string[]) => {
+    if (col.church < 0) return scope
+    const key = churchKey(get(values, col.church))
+    return key ? (churches.get(key) || byCity(key))?.id || '' : ''
+  }
   const answered = rows.slice(1).map((values, i) => ({ values, key: `fila-${i + 2}`, churchId: churchOf(values) })).filter(r => !scope || r.churchId === scope)
   if (!answered.length) throw new Error('En la planilla no hay respuestas de esta congregación.')
   const cells = (state.groups || []).filter(g => g.kind === 'Célula' && g.churchId === scope)
@@ -112,7 +125,7 @@ function readResponses(rows: string[][], state: State, scope: string) {
     const base = { key, person, cell: '', groupId: '', reason: '', ...extra }
     if (!person.churchId) return { ...base, status: 'incompleta', reason: `La iglesia «${extra.church || 'sin elegir'}» no está cargada en el Portal` }
     if (!person.name) return { ...base, status: 'incompleta', reason: 'Sin nombre' }
-    if (person.dataConsent === 'No') return { ...base, status: 'sin-permiso', reason: 'No marcó la autorización' }
+    if (person.dataConsent !== 'Sí' && person.dataConsent) return { ...base, status: 'sin-permiso', reason: person.dataConsent === 'Dudoso' ? 'Marcó «Sí» y también «No»: preguntale' : 'No marcó la autorización' }
     const twin = samePerson(accepted.filter(p => p.churchId === person.churchId), person)
     if (twin) return { ...base, same: twin.importKey, status: 'repetida', reason: `Igual a ${label(twin)}` }
     const found = samePerson((state.people || []).filter(p => p.churchId === person.churchId), person)
@@ -138,13 +151,17 @@ function readResponses(rows: string[][], state: State, scope: string) {
       return a === b || a.includes(b) || b.includes(a)
     })
     const stamp = get(values, col.stamp)
+    // El formulario lo llena gente de 13 años o más: si da menos de 5, puso el año en que contestó.
+    const birthday = parseDate(get(values, col.birthday))
+    const wrongBirthday = Boolean(get(values, col.birthday)) && (!birthday || Date.now() - Date.parse(birthday) < 5 * 365.25 * 86400000)
+    const consent = get(values, col.consent)
     const person: Row = {
       id: '',
       churchId,
       name: get(values, col.name),
       surname: get(values, col.surname),
       phone: get(values, col.phone),
-      birthday: parseDate(get(values, col.birthday)),
+      birthday: wrongBirthday ? '' : birthday,
       gender: /hombre|masculino|varon/.test(genderText) ? 'Masculino' : /mujer|femenino/.test(genderText) ? 'Femenino' : '',
       // Bautizado entra como de la iglesia; sin bautizar, como visita. El pastor lo ajusta después.
       status: baptized === 'Sí' ? 'Persona vinculada' : 'Amigo',
@@ -155,7 +172,7 @@ function readResponses(rows: string[][], state: State, scope: string) {
       address: get(values, col.address),
       maritalStatus: ['Soltero/a', 'Casado/a', 'En pareja', 'Divorciado/a', 'Viudo/a'].find(o => normalizeText(o).slice(0, 5) === normalizeText(get(values, col.marital)).slice(0, 5)) || '',
       role: get(values, col.committee).slice(0, 200),
-      dataConsent: col.consent < 0 ? '' : get(values, col.consent) && !/^no/i.test(get(values, col.consent)) ? 'Sí' : 'No',
+      dataConsent: col.consent < 0 ? '' : !consent || /^no\b/i.test(consent) ? 'No' : /[,;]\s*no\b/i.test(consent) ? 'Dudoso' : 'Sí',
       notes: [
         `Cargado desde el formulario de Google${stamp ? ` (${stamp})` : ''}.`,
         get(values, col.help) ? `Le gustaría servir en: ${get(values, col.help).slice(0, 500)}.` : '',
@@ -164,7 +181,7 @@ function readResponses(rows: string[][], state: State, scope: string) {
     }
     const church = get(values, col.church)
     const spouse = get(values, col.spouse)
-    const adult = place(person, key, { cell: noCell ? '' : group?.name || cellText, groupId: group?.id || '', spouse, church })
+    const adult = place(person, key, { cell: noCell ? '' : group?.name || cellText, groupId: group?.id || '', spouse, church, reason: wrongBirthday ? 'Revisá su fecha de nacimiento: la que puso no puede ser' : '' })
     if (adult.status === 'incompleta' || adult.status === 'sin-permiso') return [adult]
     const family = [adult]
     children.forEach((c, n) => {
@@ -256,6 +273,10 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
   const count = (status: Status) => (candidates || []).filter(c => c.status === status).length
 
   const [sheetLink, setSheetLink] = useState('')
+  const [updated, setUpdated] = useState('')
+  // Con la base conectada, la Administración Nacional trae las respuestas sin bajar ningún archivo.
+  const linked = !scope && cloudEnabled()
+  const missingChurches = [...new Set((candidates || []).filter(c => !c.person.churchId && c.church).map(c => c.church!))]
 
   async function load(read: () => Promise<string[][]>) {
     setError('')
@@ -269,7 +290,12 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
       setBusy(false)
     }
   }
-  const readFile = (file?: File) => file && load(() => readTableFile(file))
+  const readFile = (file?: File) => { if (file) { setUpdated(''); void load(() => readTableFile(file)) } }
+  const readForm = () => load(async () => {
+    const { rows, updatedAt } = await formRows()
+    setUpdated(new Date(updatedAt).toLocaleString('es-UY', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))
+    return rows
+  })
 
   async function importAll() {
     setBusy(true)
@@ -344,6 +370,15 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
           </div>
         ) : !candidates ? (
           <>
+            {linked && (
+              <>
+                <button type="button" className="primary-action people-import-linked" disabled={busy} onClick={() => void readForm()}>
+                  <CloudDownload size={20} /> {busy ? 'Trayendo las respuestas…' : 'Traer las respuestas del formulario'}
+                </button>
+                <p className="people-import-note">Antes de guardar vas a ver quiénes entran. Los que ya están no se repiten.</p>
+                <h3 className="people-import-or">O con un archivo</h3>
+              </>
+            )}
             <ol className="people-import-steps">
               <li>En Google Forms abrí <b>Respuestas</b> y tocá <b>Ver en Hojas de cálculo</b>.</li>
               <li>En la hoja: <b>Archivo → Descargar → CSV</b>, y elegí acá ese archivo.</li>
@@ -357,7 +392,7 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
             <details className="people-import-other">
               <summary>Leer desde un enlace</summary>
               <p>Solo funciona si la hoja está abierta para cualquiera que tenga el enlace. Con teléfonos y datos de niños, mejor usá el archivo.</p>
-              <form className="people-import-link" onSubmit={e => { e.preventDefault(); void load(() => fetchGoogleSheet(sheetLink)) }}>
+              <form className="people-import-link" onSubmit={e => { e.preventDefault(); setUpdated(''); void load(() => fetchGoogleSheet(sheetLink)) }}>
                 <Link2 size={20} aria-hidden />
                 <input type="url" inputMode="url" value={sheetLink} onChange={e => setSheetLink(e.target.value)} placeholder="Pegá el enlace de la hoja de Google" aria-label="Enlace de la hoja de Google" />
                 <button type="submit" className="primary-action" disabled={busy || !sheetLink.trim()}>{busy ? 'Leyendo…' : 'Leer hoja'}</button>
@@ -374,6 +409,10 @@ export function PeopleImport({ state, scope, churchName, save, onClose }: {
               {count('sin-permiso') > 0 && <span className="warn">{count('sin-permiso')} no autorizaron</span>}
               {count('incompleta') > 0 && <span className="warn">{count('incompleta')} con datos faltantes</span>}
             </div>
+            {updated && <p className="people-import-note">Respuestas al {updated}</p>}
+            {missingChurches.length > 0 && (
+              <p className="people-import-missing"><AlertTriangle size={18} aria-hidden /> <span>{missingChurches.length === 1 ? 'Falta cargar esta iglesia' : 'Faltan cargar estas iglesias'} en el Portal: <b>{missingChurches.join(', ')}</b>. Primero agregá{missingChurches.length === 1 ? 'la' : 'las'} en Iglesias.</span></p>
+            )}
             <ul className="people-import-list">
               {candidates.map(c => (
                 <li key={c.key} className={c.status}>

@@ -11,7 +11,7 @@ await run('Primer uso, sin datos', async ({ browser, check, watch }) => {
   check(await page.locator('.nd-alerts li').count() === 0, 'sin iglesias no hay alertas falsas')
   await page.screenshot({ path: `${shots}/vacio-panel.png`, fullPage: true })
   await page.getByRole('link', { name: 'Registrar una congregación' }).click()
-  await page.getByRole('button', { name: /Nuevo registro/ }).click()
+  await page.getByRole('button', { name: /Agregar iglesia/ }).click()
   const dialog = page.locator('dialog[open]')
   await dialog.getByLabel(/^Nombre/).first().fill('Congregación Maldonado')
   const city = dialog.getByLabel(/Ciudad/)

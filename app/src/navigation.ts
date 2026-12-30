@@ -85,7 +85,7 @@ const committeeGroups: NavGroup[] = [
   {
     to: '/comites',
     label: 'Actividades y agenda',
-    short: 'Actividades',
+    short: 'Agenda',
     tabs: [
       { to: '/comites', label: 'Actividades' },
       { to: '/calendario', label: 'Calendario' }

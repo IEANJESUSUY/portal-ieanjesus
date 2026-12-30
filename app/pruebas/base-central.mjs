@@ -199,8 +199,12 @@ await run('Base central (Supabase simulado)', async ({ browser, check, watch }) 
   check(await page.locator('.users-admin-created a[href^="https://wa.me/?text="]').count() === 1, 'los datos de la cuenta se pueden mandar por WhatsApp')
   await page.screenshot({ path: `${shots}/usuarios.png`, fullPage: true })
 
+  // Al salir, la sesión se borra en el mismo toque: aunque el celular sea lento no vuelve a entrar sola.
+  const left = await page.evaluate(() => { document.querySelector('button[aria-label*="Cerrar sesión"]').click(); return Object.keys(localStorage).filter(k => /session/i.test(k)) })
+  check(left.length === 0, 'al tocar Cerrar sesión se sale al instante y no vuelve a entrar sola')
+  await page.waitForTimeout(500)
+
   // La secretaría entra con su usuario (sin correo)
-  await logout()
   await login(username, password)
   // El tutorial aparece una sola vez por celular: acá ya lo vio el pastor.
   await page.getByText(/Dios (te|le) bendiga/).waitFor({ timeout: 15000 })

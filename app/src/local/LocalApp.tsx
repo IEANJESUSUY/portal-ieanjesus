@@ -217,7 +217,7 @@ function Space({ space, demo, many, onSwitch, onLeave }: { space: LocalSpace; de
     <div className="lp-shell">
       <header className="lp-top">
         <img src="./icon-192.png" alt="" />
-        <div className="lp-top-name"><strong>{spaceName(space)}</strong><small>{space.church_name}</small></div>
+        <div className="lp-top-name"><strong>{spaceName(space).replace(/^Comité de /, '')}</strong><small>{(space.church_name || '').replace(/^Congregación /, '')}</small></div>
         {screen.name === 'home'
           ? <button type="button" aria-label="Actualizar" disabled={loading} onClick={() => void load()}><RefreshCw size={20} /></button>
           : <button type="button" aria-label="Ir al inicio" onClick={home}><Home size={20} /></button>}

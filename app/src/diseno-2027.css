@@ -811,3 +811,80 @@ body input[type=file]::file-selector-button {
   body .document-studio { width: auto !important; height: auto !important; }
   body .module-page { min-height: calc((100vh - 104px) / var(--pn-z)) !important; }
 }
+
+/* ---------- Revisión de diciembre 2026 ---------- */
+body .qm-month-grid > div { padding: 12px 14px !important; }
+body .nd > section + section { margin-top: 18px; }
+body .count-pill, body .status-badge { white-space: nowrap; flex-shrink: 0; }
+body .congregation-summary-card.button-card { text-align: left; }
+body .congregation-summary-card.button-card :is(strong, small) { text-align: left; justify-self: start; }
+body .mini-upcoming-list .quiet-empty { padding: 14px 16px !important; }
+body .overview-icon svg { display: block; }
+
+/* Los cultos de todas las semanas, en la agenda */
+body .calendar-weekly { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+body .calendar-weekly li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--pn-bg); color: var(--pn-navy); }
+body .calendar-weekly li > div { display: grid; gap: 2px; }
+body .calendar-weekly small { color: var(--pn-soft); }
+
+/* Quién vino a cada culto: el nombre del culto se lee entero, sin cortar palabras */
+body .attendance-matrix-table .matrix-event-col { min-width: 116px; }
+body .matrix-event-col small { max-width: 108px; overflow-wrap: normal !important; word-break: normal !important; hyphens: none; }
+
+@media (min-width: 781px) {
+  /* Tablas en la computadora: cada columna ocupa lo que necesita y el botón de abrir queda a la vista */
+  body .crm-table :is(th, td) { min-width: 0; padding: 13px 12px; }
+  body .crm-table td > button { white-space: nowrap; }
+  body .crm-table .cat-tag { display: table; margin: 4px 0 0; white-space: nowrap; }
+  body .crm-table :is(.person-chip-badge, .phone-whatsapp, .direction-badge, .status-pill, .status-badge, .nd-light) { white-space: nowrap; }
+  body .crm-table .attendance-badge { min-width: 150px; }
+  body .nd-table td:first-child { min-width: 170px; }
+}
+
+@media (max-width: 900px) {
+  body .ws-prefix { display: none; }
+  body .greeting h1::first-letter { text-transform: uppercase; }
+}
+@media (max-width: 780px) {
+  /* La última tarjeta de cada lista lleva las mismas rayitas que las demás */
+  .people-page.crm table.crm-table tbody tr:last-child td:not(:last-child):not([data-label="Foto"]):not([data-label="Nombre y apellido"]) { border-bottom: 1px solid var(--pn-line) !important; }
+  .people-page.crm table.crm-table td:is([data-label="Asistencia por culto"], [data-label="Pastor o responsable"]) { min-height: 50px; }
+  /* Si queda un cuadro o un botón solo, ocupa todo el ancho */
+  body .nd-kpis > :last-child:nth-child(odd),
+  body .cells-kpis > div:last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
+  body .directory-actions:not(:has(.secondary-action ~ .secondary-action)) > .secondary-action { grid-column: 1 / -1; }
+  body .people-page.crm > .page-enter > .report-center-header > div:first-child, body .report-center-header > div:first-child { width: 100%; align-self: start; justify-self: start; }
+}
+
+/* Traer las respuestas del formulario */
+body .people-import-linked { width: 100%; min-height: 54px; justify-content: center; }
+body .people-import-note { margin: 0; color: var(--pn-soft); font-size: 14px; line-height: 1.45; }
+body .people-import-or { margin: 10px 0 0; color: var(--pn-navy); font-size: 16px; }
+body .people-import-missing { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 14px; background: #fff4de; color: #6b4300; font-size: 15px; line-height: 1.45; }
+body .people-import-missing svg { flex: 0 0 auto; margin-top: 2px; }
+
+/* Mientras se elige el espacio no hay menú ni buscador: todavía no llevan a ningún lado */
+body:has(.workspace-choice) :is(.mobile-bottom-nav, .action-finder, .mobile-menu, .sidebar .nav-list, .sidebar-bottom) { display: none !important; }
+body:has(.workspace-choice) .login-screen { min-height: 0 !important; padding-top: 12px; align-items: flex-start; }
+/* Las casillas del evento: cada una al lado de su texto */
+body .event-visibility-checks { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+body .event-visibility-checks .inline-check-option { display: inline-flex !important; flex-direction: row; align-items: center; gap: 10px; width: auto; min-height: 44px; margin: 0; }
+body .event-visibility-checks input[type=checkbox] { flex: 0 0 auto; width: 20px; height: 20px; min-height: 0; margin: 0; }
+/* El monto va sobre blanco, sin otro recuadro adentro */
+body .qm .qm-amount input:not([type=checkbox]):not([type=radio]), body .qm-amount input { background: transparent !important; box-shadow: none !important; }
+
+@media (max-width: 780px) {
+  /* La columna del nombre queda fija: más angosta, para que las fechas no queden tapadas */
+  body .attendance-matrix-table .sticky-person-col { min-width: 112px !important; width: 112px; max-width: 112px; }
+  body .attendance-matrix-table .matrix-event-col { min-width: 100px; }
+  body .matrix-event-col small { max-width: 94px; }
+  body .attendance-matrix-scroll { scroll-padding-left: 116px; }
+}
+
+body .finance-advanced-fields :is(input, select, textarea) { width: 100%; max-width: 100%; box-sizing: border-box; }
+body .finance-advanced-fields > *, body .finance-advanced-fields label { min-width: 0; }
+@media (min-width: 901px) and (max-width: 1500px) {
+  /* En notebooks la lista va debajo del gráfico: al lado no entra el número */
+  body .cell-chart-content { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  body .cell-chart-content > :last-child { width: 100%; min-width: 0; }
+}

@@ -27,6 +27,9 @@ import {
   Upload,
   UsersRound,
   MessageCircle,
+  Clock3,
+  Users,
+  Wallet,
   X
 } from 'lucide-react'
 import {
@@ -47,7 +50,7 @@ import { BulkWhatsApp } from './components/BulkWhatsApp'
 import { createDemoState } from './demo-data'
 import { OperationalHome } from './components/OperationalHome'
 import { PRINT_NATIONAL_SUMMARY, ReportHub } from './components/ReportStudio'
-import { CalendarModule, CalendarPreviewCard, EventModal } from './components/CalendarModule'
+import { CalendarModule, CalendarPreviewCard, EventModal, filterEventsForWorkspace } from './components/CalendarModule'
 import { whatsappLink } from './whatsapp'
 import { useTableLabels } from './useTableLabels'
 import { changeOwnPassword, cloudApi, cloudEnabled } from './cloud'
@@ -458,7 +461,7 @@ function PersonMatcherModal({
       <div style={{ margin: '16px 0' }}>
         <input
           type="search"
-          placeholder="Escribe nombre, apellido o celular..."
+          placeholder="Escribí nombre, apellido o celular…"
           value={query}
           onChange={e => setQuery(e.target.value)}
           autoFocus
@@ -564,7 +567,7 @@ function FinancialBreakdownModal({
               const ch = churches.find(c => c.id === t.churchId)
               return (
                 <tr key={t.id}>
-                  <td>{t.date}</td>
+                  <td>{formatDate(t.date)}</td>
                   <td><strong>{ch?.name || 'Nacional'}</strong></td>
                   <td>
                     {t.name}
@@ -684,8 +687,8 @@ function PersonModal({
             <h2>{row.id ? (isFriend ? 'Editar visita' : 'Editar persona de la iglesia') : (isFriend ? 'Anotar una visita' : 'Anotar persona de la iglesia')}</h2>
             <p style={{ margin: '4px 0 0', fontSize: '.82rem', color: '#63788d' }}>
               {isFriend
-                ? 'Registro rápido para contactos y amigos de la congregación.'
-                : 'Ficha completa con información congregacional, familiar y ministerial.'}
+                ? 'Con el nombre y el celular alcanza.'
+                : 'Los datos de la persona, su familia y en qué sirve.'}
             </p>
           </div>
           <button type="button" disabled={busy} onClick={close} aria-label="Cerrar">×</button>
@@ -693,8 +696,8 @@ function PersonModal({
 
         <div className="record-mode-card">
           <div>
-            <strong>{isFriend ? 'Registro rápido de amigo' : 'Ficha completa de persona vinculada'}</strong>
-            <p>{isFriend ? '¿Deseas vincular a esta persona con una familia y ministerio?' : '¿Deseas registrarlo únicamente como amigo para seguimiento?'}</p>
+            <strong>{isFriend ? 'Ficha corta de una visita' : 'Ficha completa'}</strong>
+            <p>{isFriend ? '¿Ya es de la iglesia? Pasala a la ficha completa.' : '¿Es una visita? Con pocos datos alcanza.'}</p>
           </div>
           {isFriend ? (
             <button
@@ -702,7 +705,7 @@ function PersonModal({
               className="secondary-action"
               onClick={() => setDraft(d => ({ ...d, status: 'Persona vinculada' }))}
             >
-              <UserCheck size={16} /> Completar información y vincular
+              <UserCheck size={16} /> Pasar a ficha completa
             </button>
           ) : (
             <button
@@ -710,7 +713,7 @@ function PersonModal({
               className="secondary-action"
               onClick={() => setDraft(d => ({ ...d, status: 'Amigo' }))}
             >
-              <UserPlus size={16} /> Usar registro de amigo
+              <UserPlus size={16} /> Anotar como visita
             </button>
           )}
         </div>
@@ -987,7 +990,7 @@ function PersonModal({
         <div className="modal-actions" hidden={duplicates.length > 0}>
           <button type="button" disabled={busy} className="secondary-action" onClick={close}>Cancelar</button>
           <button type="submit" className="primary-action" disabled={busy}>
-            {busy ? 'Guardando…' : isFriend ? 'Guardar amigo' : 'Guardar persona vinculada'}
+            {busy ? 'Guardando…' : isFriend ? 'Guardar visita' : 'Guardar persona'}
           </button>
         </div>
       </form>
@@ -1057,7 +1060,7 @@ function FinanceMovementModal({
         || state.churches.find(c => c.name === draft.churchId)?.id
         || state.churches.find(c => normalizeWorkspaceText(c.name) === normalizeWorkspaceText(draft.churchId))?.id
         || (state.churches.length === 1 ? state.churches[0].id : '')
-      if (!resolvedChurchId && !committeeKey) throw new Error('No se pudo identificar la congregación activa. Cierra sesión y vuelve a ingresar al espacio local.')
+      if (!resolvedChurchId && !committeeKey) throw new Error('No se pudo identificar la congregación activa. Cerrá sesión y volvé a entrar.')
       const isTithe = draft.direction === 'Ingreso' && draft.category === 'Diezmo'
       const isExpense = draft.direction === 'Egreso'
       const expenseItem = isExpense ? expenseItemOf(draft) : ''
@@ -1091,7 +1094,7 @@ function FinanceMovementModal({
             <span className="eyebrow">Gestión Financiera</span>
             <h2>{row.id ? 'Editar movimiento' : 'Nuevo movimiento'}</h2>
             <p style={{ margin: '4px 0 0', fontSize: '.82rem', color: '#63788d' }}>
-              Registra un ingreso o egreso de forma rápida.
+              Anotá lo que entró o lo que salió.
             </p>
           </div>
           <button type="button" disabled={busy} onClick={close} aria-label="Cerrar">×</button>
@@ -1181,7 +1184,7 @@ function FinanceMovementModal({
           </label>
           {draft.category === 'Diezmo' && (
             <p className="tithe-privacy-note" role="note">
-              Registra únicamente el total reunido al cierre de la semana o del mes. No escribas nombres ni adjuntes comprobantes personales.
+              Anotá solamente el total reunido al cierre de la semana o del mes. No escribas nombres ni adjuntes comprobantes personales.
             </p>
           )}
 
@@ -1466,7 +1469,7 @@ function Editor({
         <div className="record-heading">
           <div>
             <span className="eyebrow">{catalog[collection].title}</span>
-            <h2>{row.id ? 'Editar ficha' : 'Nuevo registro'}</h2>
+            <h2>{collection === 'churches' ? (row.id ? 'Datos de la iglesia' : 'Agregar iglesia') : collection === 'families' ? (row.id ? 'Datos de la familia' : 'Agregar familia') : row.id ? 'Editar ficha' : 'Nuevo registro'}</h2>
           </div>
           <button type="button" disabled={busy} onClick={close} aria-label="Cerrar">×</button>
         </div>
@@ -1582,7 +1585,7 @@ function Editor({
         {error && <p role="alert" className="crm-error">{error}</p>}
         <div className="modal-actions">
           <button type="button" disabled={busy} className="secondary-action" onClick={close}>Cancelar</button>
-          <button className="primary-action" disabled={busy}>{busy ? 'Guardando…' : 'Guardar registro'}</button>
+          <button className="primary-action" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
     </dialog>
@@ -1751,8 +1754,7 @@ function Directory({
   onImport,
   committeeKey,
   consolidateParentId,
-  readOnly = false,
-  createOnly = false
+  readOnly = false
 }: {
   collection: string
   state: State
@@ -1764,7 +1766,6 @@ function Directory({
   committeeKey?: string
   consolidateParentId?: string
   readOnly?: boolean
-  createOnly?: boolean
 }) {
   const location = useLocation()
   const [selectedChurchId, setSelectedChurchId] = useState<string>(
@@ -1867,11 +1868,14 @@ function Directory({
           <h2>{schema.title}</h2>
           <p>
             {collection === 'transactions'
-              ? `${rows.length} movimientos · en pesos uruguayos · los totales no incluyen los diezmos`
-              : `${rows.length} registros encontrados`}
+              ? `${plural(rows.length, 'movimiento', 'movimientos')} · en pesos uruguayos · los totales no incluyen los diezmos`
+              : collection === 'people' ? plural(rows.length, 'persona', 'personas')
+              : collection === 'families' ? plural(rows.length, 'familia', 'familias')
+              : collection === 'churches' ? plural(rows.length, 'iglesia o lugar de predicación', 'iglesias y lugares de predicación')
+              : plural(rows.length, 'registro', 'registros')}
           </p>
         </div>
-        <div className={`directory-actions${readOnly && !createOnly ? ' read-only-actions' : ''}`} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className={`directory-actions${readOnly ? ' read-only-actions' : ''}`} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           {collection === 'people' && !committeeKey && (
             <>
               <Link
@@ -1942,7 +1946,7 @@ function Directory({
               className="primary-action"
               onClick={() => edit(collection, { id: '', churchId: scope, committeeKey: committeeKey || '' })}
             >
-              <Plus size={17} /> Nuevo registro
+              <Plus size={17} /> {collection === 'churches' ? 'Agregar iglesia' : collection === 'families' ? 'Agregar familia' : 'Nuevo registro'}
             </button>
           )}
         </div>
@@ -2007,12 +2011,12 @@ function Directory({
               <h3>
                 {selectedChurchId
                   ? `Movimientos de ${state.churches.find(c => c.id === selectedChurchId)?.name || 'Congregación'}`
-                  : 'Estado financiero segmentado por congregación'}
+                  : 'Dinero de cada congregación'}
               </h3>
             </div>
             {selectedChurchId && (
               <button type="button" className="secondary-action compact-btn" onClick={() => setSelectedChurchId('')}>
-                Ver consolidado nacional ({baseRows.length})
+                Ver todas las congregaciones ({baseRows.length})
               </button>
             )}
           </div>
@@ -2074,10 +2078,10 @@ function Directory({
               <span className="eyebrow">{collection === 'people' ? 'Distribución por congregación' : 'Familias por congregación'}</span>
               <h3>
                 {collection === 'families'
-                  ? 'Elige una congregación para consultar sus familias'
+                  ? 'Elegí una congregación para consultar sus familias'
                   : committeeKey
                   ? 'Líderes e integrantes del comité por congregación'
-                  : 'Personas y familias agrupadas por congregación'}
+                  : 'Personas de cada congregación'}
               </h3>
             </div>
             {selectedChurchId && (
@@ -2101,11 +2105,11 @@ function Directory({
                 >
                   <div className="congregation-card-head">
                     <strong>{ch.name}</strong>
-                    <span className="count-pill">{churchRecords.length} {collection === 'people' ? 'personas' : 'familias'}</span>
+                    <span className="count-pill">{collection === 'people' ? plural(churchRecords.length, 'persona', 'personas') : plural(churchRecords.length, 'familia', 'familias')}</span>
                   </div>
                   {collection === 'people' && (
                     <small style={{ color: '#5b6f82' }}>
-                      {plural(members, 'vinculada', 'vinculadas')} · {plural(friends, 'amigo', 'amigos')}
+                      {members} de la iglesia · {plural(friends, 'visita', 'visitas')}
                     </small>
                   )}
                 </button>
@@ -2119,8 +2123,8 @@ function Directory({
         <section className="directory-empty-prompt" aria-live="polite">
           <Building2 size={22} />
           <div>
-            <strong>Elige una congregación para ver el detalle</strong>
-            <span>Así mantenemos separadas las fichas locales y evitamos mezclar sus registros.</span>
+            <strong>Elegí una congregación para ver el detalle</strong>
+            <span>Tocá una de las de arriba.</span>
           </div>
         </section>
       ) : collection === 'people' ? (
@@ -2364,7 +2368,7 @@ function Directory({
           </table>
           {!rows.length && (
             <p className="empty-state">
-              Todavía no hay registros con estos filtros. Usa «Nuevo registro» para comenzar.
+              Todavía no hay nada cargado acá.
             </p>
           )}
         </div>
@@ -2784,7 +2788,7 @@ function Attendance({
             })}
             {!filteredPeople.length && (
               <div className="attendance-focus-empty">
-                No encontramos a esa persona. Usa “Añadir amigo” para registrarla ahora.
+                No encontramos a esa persona. Tocá “Añadir amigo” para anotarla ahora.
               </div>
             )}
           </div>
@@ -2844,7 +2848,7 @@ function Attendance({
               <div>
                 <span className="eyebrow">Registro rápido</span>
                 <h3>¿Vino alguien nuevo?</h3>
-                <p>Guarda solo lo necesario ahora. La ficha completa se puede terminar después.</p>
+                <p>Guardá solo lo necesario ahora. La ficha se puede completar después.</p>
               </div>
               <label>
                 Nombre y apellido
@@ -2991,7 +2995,7 @@ function Attendance({
                       location: '',
                       status: 'Activo'
                     })
-                    setMessage('Horario guardado. Ya puedes pasar lista.')
+                    setMessage('Horario guardado. Ya podés pasar lista.')
                   } catch (e) {
                     setMessage((e as Error).message)
                   }
@@ -3032,7 +3036,7 @@ function Attendance({
                       <span className="count-pill">{total} asist.</span>
                     </div>
                     <p style={{ margin: '4px 0 10px', fontSize: '.83rem', color: '#5b6f82' }}>
-                      {ev.date} · {ev.time || '18:00'} · {ev.location || 'Sede Nacional'}
+                      {formatDate(ev.date)} · {ev.time || '18:00'} · {ev.location || 'Sede Nacional'}
                     </p>
                     <div className="congregation-card-footer">
                       <span>{att ? 'Revisar asistencia por congregación →' : 'Tomar asistencia nacional →'}</span>
@@ -3093,7 +3097,7 @@ function Attendance({
               .filter(e => !scope || e.churchId === scope || e.preachingPlaceId === scope || !e.churchId)
               .map(e => (
                 <option key={e.id} value={e.id}>
-                  {e.date} · {e.name}
+                  {formatDate(e.date)} · {e.name}
                 </option>
               ))}
           </select>
@@ -3113,8 +3117,8 @@ function Attendance({
             </strong>
             <span>
               {state.attendance.some(a => a.eventId === event.id)
-                ? 'Asistencia guardada. Puedes revisarla o corregirla.'
-                : 'Selecciona las personas presentes y guarda la lista.'}
+                ? 'Asistencia guardada. Podés revisarla o corregirla.'
+                : 'Marcá a las personas que vinieron y guardá la lista.'}
             </span>
           </div>
           <button className="primary-action" onClick={() => choose(event.id, true)}>
@@ -3129,10 +3133,9 @@ function Attendance({
           <div className="section-heading">
             <div>
               <span className="eyebrow">Planilla histórica automática</span>
-              <h3>Matriz de asistencia por persona y encuentro</h3>
+              <h3>Quién vino a cada culto</h3>
               <p>
-                Cada fila corresponde a una persona y cada columna a una reunión celebrada. Se actualiza automáticamente
-                al guardar asistencia o haciendo clic en cualquier casillero.
+                Se completa sola cuando pasás lista. Para corregir, tocá el casillero de la persona.
               </p>
             </div>
           </div>
@@ -3184,7 +3187,7 @@ function Attendance({
                           type="button"
                           className="matrix-col-header-btn"
                           onClick={() => choose(ev.id, true)}
-                          title={`Abrir lista: ${ev.name} (${ev.date})`}
+                          title={`Abrir lista: ${ev.name} (${formatDate(ev.date)})`}
                         >
                           <strong>{ev.date?.slice(8, 10)}/{ev.date?.slice(5, 7)}</strong>
                           <span>{ev.kind || 'Culto'}</span>
@@ -3203,7 +3206,7 @@ function Attendance({
                         <td className="sticky-person-col">
                           <strong>{label(person)}</strong>
                           <small>
-                            {person.status === 'Amigo' ? 'Amigo' : 'Vinculado'} ·{' '}
+                            {person.status === 'Amigo' ? 'Visita' : 'De la iglesia'} ·{' '}
                             {personAgeCategory(person) || 'Adulto'}
                           </small>
                         </td>
@@ -3217,7 +3220,7 @@ function Attendance({
                                 type="button"
                                 className={`matrix-cell-btn${isPresent ? ' present' : ''}`}
                                 onClick={() => toggleMatrixCell(ev, person.id)}
-                                aria-label={`${label(person)} en ${ev.name} (${ev.date}): ${
+                                aria-label={`${label(person)} en ${ev.name} (${formatDate(ev.date)}): ${
                                   isPresent ? 'Presente' : 'Ausente'
                                 }`}
                               >
@@ -3265,7 +3268,7 @@ function Attendance({
                 <div>
                   <strong>{e.name}</strong>
                   <small>
-                    {e.date} · {e.time || 'Sin hora'} · {e.kind || 'Culto'} ·{' '}
+                    {formatDate(e.date)} · {e.time || 'Sin hora'} · {e.kind || 'Culto'} ·{' '}
                     {saved ? `${saved.people.length + Number(saved.visitors || 0)} asistentes` : 'Lista pendiente'}
                   </small>
                 </div>
@@ -3276,7 +3279,7 @@ function Attendance({
             )
           })}
         {!state.events.some(e => !scope || e.churchId === scope || e.preachingPlaceId === scope) && (
-          <p className="quiet-empty">Configura un horario habitual o crea un culto especial para comenzar.</p>
+          <p className="quiet-empty">Agregá un horario habitual o creá un culto especial para empezar.</p>
         )}
       </section>
     </>
@@ -3498,7 +3501,7 @@ function CellGroupsDashboard({
     event.preventDefault()
     const group = state.groups.find(item => item.id === reportDraft.groupId)
     if (!group) {
-      setMessage('Selecciona una célula existente.')
+      setMessage('Elegí una célula de la lista.')
       return
     }
     setBusy(true)
@@ -3667,7 +3670,7 @@ function CellGroupsDashboard({
         {showLocalDetails ? (
           <>
             <div className="cells-period-title">
-              <span>Semana informada</span>
+              <span>Fechas que se muestran</span>
               <strong>{formatDate(weekStart)} al {formatDate(weekEnd)}</strong>
             </div>
             <label>
@@ -3690,7 +3693,7 @@ function CellGroupsDashboard({
         ) : (
           <div className="cells-period-title">
             <span>Supervisión por congregación</span>
-            <strong>Elige una congregación para consultar las células registradas.</strong>
+            <strong>Elegí una congregación para consultar las células registradas.</strong>
           </div>
         )}
       </div>
@@ -3706,14 +3709,14 @@ function CellGroupsDashboard({
           <span>Asistencia total</span>
           <strong>{totalAttendance}</strong>
           <small>
-            {reports.length} de {scopedGroups.length} células informaron
+            {scopedGroups.length === 1 ? 'de tu única célula' : `${new Set(reports.map(r => r.groupId)).size} de ${scopedGroups.length} células informaron`}
           </small>
         </div>
         <div>
           <span className="cell-kpi-currency">$</span>
           <span>Ofrendas recibidas</span>
           <strong>{money(totalOffering)}</strong>
-          <small>Acumulado de la semana</small>
+          <small>en estas fechas</small>
         </div>
         <div>
           <CheckCircle2 size={22} />
@@ -4253,9 +4256,9 @@ function Reports({
           <div className="section-heading">
             <div>
               <span className="eyebrow">Desempeño por congregación</span>
-              <h3>Actividades, asistencia y respuestas del {committeeInfo.name}</h3>
+              <h3>Cómo respondió cada congregación</h3>
               <p>
-                Resumen segmentado por iglesia: participación en eventos del comité, entregas y aportes recibidos.
+                Entregas, asistencia y aportes al comité de {committeeInfo.name}.
               </p>
             </div>
             {selectedCommitteeChurchId && (
@@ -4406,7 +4409,7 @@ function Reports({
           <span className="eyebrow">Resumen del período</span>
           <strong>Ingresos, egresos y resultado</strong>
           <small>
-            {reportChurch} · {from} a {to}
+            {reportChurch} · {formatDate(from)} a {formatDate(to)}
           </small>
         </div>
         <button
@@ -4480,7 +4483,7 @@ function Reports({
               items={incomeCategoriesData}
               title="Distribución de ingresos"
               subtitle="Desglose por concepto (UYU)"
-              period={`${from} a ${to}`}
+              period={`${formatDate(from)} a ${formatDate(to)}`}
             />
           </div>
           <div className="charts-grid report-charts-grid report-secondary-charts">
@@ -4488,7 +4491,7 @@ function Reports({
               items={complianceData}
               title="Cumplimiento de entregas"
               subtitle="Entregadas vs pendientes"
-              period={`${from} a ${to}`}
+              period={`${formatDate(from)} a ${formatDate(to)}`}
             />
             <DonutChart
               items={demographicData}
@@ -4539,7 +4542,7 @@ function Reports({
               items={complianceData}
               title="Cumplimiento de entregas"
               subtitle="Entregadas vs pendientes"
-              period={`${from} a ${to}`}
+              period={`${formatDate(from)} a ${formatDate(to)}`}
             />
             <DonutChart
               items={demographicData}
@@ -4709,7 +4712,7 @@ function CongregationReturnForm({
           <span className="eyebrow">Entrega</span>
           <h2>{activity.name}</h2>
           <p style={{ margin: '4px 0 0', fontSize: '.88rem', color: '#68726a' }}>
-            Fecha límite de entrega: <strong>{activity.deadline}</strong> · Modalidad: {activity.dateMode}
+            Fecha límite de entrega: <strong>{formatDate(activity.deadline)}</strong> · Modalidad: {activity.dateMode}
           </p>
         </div>
         <button type="button" onClick={onClose} aria-label="Cerrar">
@@ -4757,7 +4760,7 @@ function CongregationReturnForm({
             <option value="">Seleccionar culto celebrado</option>
             {localEvents.map(e => (
               <option key={e.id} value={e.id}>
-                {e.date} · {e.name}
+                {formatDate(e.date)} · {e.name}
               </option>
             ))}
           </select>
@@ -4814,7 +4817,7 @@ function CongregationReturnForm({
       >
         <h3 style={{ margin: '0 0 8px', fontSize: '.95rem', color: '#18392f' }}>Ofrenda reunida (UYU)</h3>
         <p style={{ margin: '0 0 12px', color: '#68726a', fontSize: '.85rem' }}>
-          Ingresa el total. Si necesitas informar cada concepto, abre el desglose opcional.
+          Escribí el total. Si hace falta detallar cada concepto, abrí el desglose.
         </p>
         <label style={{ display: 'block', maxWidth: 420 }}>
           <span style={{ fontSize: '.8rem' }}>Total de ofrendas e ingresos</span>
@@ -5081,7 +5084,7 @@ function CommitteeReviewModal({
         <textarea
           value={feedback}
           onChange={e => setFeedback(e.target.value)}
-          placeholder="Escribe comentarios u observaciones para el pastor/secretario..."
+          placeholder="Escribí comentarios u observaciones para el pastor/secretario..."
         />
       </label>
 
@@ -5363,7 +5366,7 @@ function CommitteeWorkspaceView({
       <section className="committee-hero">
         <div className="committee-hero-copy">
           <span className="committee-kicker">
-            {mode === 'operativo' ? 'Espacio operativo · Actividades y Matriz' : 'Panel Ejecutivo · Comité Nacional'}
+            {mode === 'operativo' ? 'Actividades del comité' : 'Comité Nacional'}
           </span>
           <h2>{committee.name}</h2>
           <p>
@@ -5372,9 +5375,9 @@ function CommitteeWorkspaceView({
               : 'Lo que vence, cómo responde cada congregación y la agenda.'}
           </p>
           <div className="committee-hero-meta">
-            <span>{activities.filter(a => a.status === 'Publicada').length} actividades activas</span>
-            <span>{mainChurches.length} congregaciones</span>
-            <span>{leaders.length} líderes vinculados</span>
+            <span>{plural(activities.filter(a => a.status === 'Publicada').length, 'actividad activa', 'actividades activas')}</span>
+            <span>{plural(mainChurches.length, 'congregación', 'congregaciones')}</span>
+            <span>{plural(leaders.length, 'líder', 'líderes')}</span>
           </div>
         </div>
         <div className="committee-hero-action">
@@ -5398,7 +5401,7 @@ function CommitteeWorkspaceView({
               })
             }
           >
-            + Nueva actividad
+            <Plus size={17} /> Nueva actividad
           </button>
         </div>
       </section>
@@ -5450,12 +5453,12 @@ function CommitteeWorkspaceView({
         <>
           <div className="committee-overview">
             <article className="overview-card featured">
-              <div className="overview-icon">✓</div>
+              <div className="overview-icon"><CheckCircle2 size={20} /></div>
               <div>
-                <span>Cumplimiento nacional</span>
+                <span>Entregas recibidas</span>
                 <strong>{completionRate}%</strong>
                 <small>
-                  {submittedAssignments} de {assignments.length} entregas recibidas
+                  {submittedAssignments} de {assignments.length} ya llegaron
                 </small>
               </div>
               <div className="progress-track">
@@ -5463,7 +5466,7 @@ function CommitteeWorkspaceView({
               </div>
             </article>
             <article className="overview-card">
-              <div className="overview-icon sand">⌛</div>
+              <div className="overview-icon sand"><Clock3 size={20} /></div>
               <div>
                 <span>Por completar</span>
                 <strong>{pendingAssignments}</strong>
@@ -5471,7 +5474,7 @@ function CommitteeWorkspaceView({
               </div>
             </article>
             <article className="overview-card">
-              <div className="overview-icon blue">◎</div>
+              <div className="overview-icon blue"><Users size={20} /></div>
               <div>
                 <span>Asistencia reunida</span>
                 <strong>{totalAttendance}</strong>
@@ -5487,7 +5490,7 @@ function CommitteeWorkspaceView({
                 )
               }
             >
-              <div className="overview-icon gold">$</div>
+              <div className="overview-icon gold"><Wallet size={20} /></div>
               <div>
                 <span>Fondos recibidos</span>
                 <strong>{money(totalReceived)}</strong>
@@ -5501,11 +5504,11 @@ function CommitteeWorkspaceView({
             <div className="section-heading">
               <div>
                 <span className="eyebrow">Seguimiento por congregación</span>
-                <h3>Estado de respuestas y asistencia por iglesia</h3>
-                <p>Identifica rápidamente qué congregaciones ya respondieron y cuáles requieren acompañamiento.</p>
+                <h3>Cómo viene cada iglesia</h3>
+                <p>Quién ya entregó y a quién hay que recordarle.</p>
               </div>
               <Link to="/comites" className="secondary-action compact-btn" style={{ textDecoration: 'none' }}>
-                Abrir matriz operativa →
+                Ver todas las entregas →
               </Link>
             </div>
             <div className="congregation-cards-grid">
@@ -5546,7 +5549,7 @@ function CommitteeWorkspaceView({
                       </div>
                     </div>
                     <div className="congregation-card-footer">
-                      <span>Revisar entregas de {ch.name} →</span>
+                      <span>Ver sus entregas →</span>
                     </div>
                   </article>
                 )
@@ -5559,7 +5562,7 @@ function CommitteeWorkspaceView({
               <div className="section-heading">
                 <div>
                   <span className="eyebrow">Seguimiento nacional</span>
-                  <h3>Actividades en curso</h3>
+                  <h3>Actividades del comité</h3>
                 </div>
                 <button className="text-button" onClick={() => setActiveTab('actividades')}>
                   Ver todas →
@@ -5605,9 +5608,9 @@ function CommitteeWorkspaceView({
                 })}
                 {activities.length === 0 && (
                   <div className="friendly-empty">
-                    <span>✦</span>
-                    <strong>Aún no hay actividades</strong>
-                    <p>Crea la primera actividad para distribuirla entre las congregaciones.</p>
+                    <span><CalendarDays size={20} /></span>
+                    <strong>Todavía no hay actividades</strong>
+                    <p>Creá la primera actividad y se la mandamos a las congregaciones.</p>
                   </div>
                 )}
               </div>
@@ -5641,7 +5644,7 @@ function CommitteeWorkspaceView({
                 </div>
               ) : (
                 <div className="friendly-empty compact">
-                  <span>✓</span>
+                  <span><CheckCircle2 size={20} /></span>
                   <strong>Todo al día</strong>
                   <p>No hay vencimientos próximos.</p>
                 </div>
@@ -5695,14 +5698,14 @@ function CommitteeWorkspaceView({
             <div className="section-heading">
               <div>
                 <span className="eyebrow">Gestión operativa</span>
-                <h3>Actividades publicadas por el comité</h3>
+                <h3>Actividades que mandó el comité</h3>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="secondary-action compact-btn" onClick={() => setActiveTab('asistencia')}>
-                  Pasar asistencia en evento del comité
+                  Pasar lista en un evento
                 </button>
                 <button type="button" className="secondary-action compact-btn" onClick={() => setActiveTab('asignaciones')}>
-                  Ver matriz de entregas ({assignments.length})
+                  Ver entregas ({assignments.length})
                 </button>
               </div>
             </div>
@@ -5730,7 +5733,7 @@ function CommitteeWorkspaceView({
                         </td>
                         <td>{a.kind}</td>
                         <td>{a.motto || '—'}</td>
-                        <td>{a.deadline}</td>
+                        <td>{formatDate(a.deadline)}</td>
                         <td>
                           <strong>
                             {done}/{actAssigns.length}
@@ -5830,7 +5833,7 @@ function CommitteeWorkspaceView({
               <span className="eyebrow">Eventos presenciales y online</span>
               <h3>Asistencia en encuentros del {committee.name} por congregación</h3>
               <p>
-                Registra los participantes presentes o conectados online identificando claramente a qué congregación pertenecen.
+                Anotá quiénes vinieron o se conectaron, y de qué congregación son.
               </p>
             </div>
             <button type="button" className="primary-action compact-btn" onClick={() => setCreatingEventOpen(true)}>
@@ -5853,7 +5856,7 @@ function CommitteeWorkspaceView({
               >
                 {committeeEvents.map(ev => (
                   <option key={ev.id} value={ev.id}>
-                    {ev.date} · {ev.name} ({ev.modality || 'Presencial'})
+                    {formatDate(ev.date)} · {ev.name} ({ev.modality || 'Presencial'})
                   </option>
                 ))}
               </select>
@@ -5867,7 +5870,7 @@ function CommitteeWorkspaceView({
                   <span>Evento seleccionado</span>
                   <strong>{currentCommitteeEvent.name}</strong>
                   <small>
-                    {currentCommitteeEvent.date} · {currentCommitteeEvent.time || '20:00'}
+                    {formatDate(currentCommitteeEvent.date)} · {currentCommitteeEvent.time || '20:00'}
                   </small>
                 </article>
                 <article className="kpi-metric-card">
@@ -5950,7 +5953,7 @@ function CommitteeWorkspaceView({
               </div>
             </>
           ) : (
-            <p className="quiet-empty">Crea un evento del comité para registrar asistencia presencial u online.</p>
+            <p className="quiet-empty">Creá un evento del comité para anotar la asistencia.</p>
           )}
 
           {creatingEventOpen && (
@@ -6489,7 +6492,7 @@ export default function CRM({
       setError('')
     } catch {
       setError(
-        'No se pudo abrir el almacenamiento. Abre index.html en Chrome o Edge con un perfil normal y vuelve a intentar.'
+        'No se pudo abrir el almacenamiento. Abrí el Portal en Chrome o Edge y volvé a intentar.'
       )
     }
   }
@@ -6639,9 +6642,6 @@ export default function CRM({
       if (localCollections.has(collection) && !(fromForm && ['people', 'families'].includes(collection) && recordToSave.churchId)) {
         throw new Error('Este dato se administra desde el espacio de la congregación correspondiente.')
       }
-      if (collection === 'churches' && recordToSave.id) {
-        throw new Error('Administración Nacional puede registrar una congregación, pero no editar su ficha local.')
-      }
       const previousEvent = collection === 'events' ? state.events.find(row => row.id === recordToSave.id) : undefined
       const isLocalEvent = (row?: Row) => Boolean(row && (
         row.churchId || row.preachingPlaceId || row.scopeAudience === 'Congregación local' || row.scope === 'local'
@@ -6766,7 +6766,7 @@ export default function CRM({
     )
   }
 
-  // --- 2. Modal de Selección de Espacio ("¿A qué espacio quieres ingresar?") ---
+  // --- 2. Modal de Selección de Espacio ("¿A qué espacio querés entrar?") ---
   if (showWorkspacePicker && currentUser) {
     const isLocalPreparation = currentUser.username === 'administracion_local'
     const localChurchSpaces = isLocalPreparation || isDemoMode
@@ -6805,9 +6805,9 @@ export default function CRM({
       <div className="login-screen">
         <div className="login-card" style={{ maxWidth: 580 }}>
           <div className="login-header">
-            <span className="eyebrow">Espacios de Trabajo</span>
-            <h2>¿A qué espacio quieres ingresar?</h2>
-            <p>{isDemoMode ? 'Elige un área para recorrer los datos de ejemplo.' : cloudEnabled() ? 'Elegí el área que necesitás.' : 'Elige el área que necesitas consultar en esta preparación local.'}</p>
+            
+            <h2>¿A qué espacio querés entrar?</h2>
+            <p>{isDemoMode ? 'Elegí un área para recorrer los datos de ejemplo.' : 'Elegí el área que necesitás.'}</p>
           </div>
 
           {(isLocalPreparation || isDemoMode) && localChurchSpaces.length > 0 && (
@@ -7025,11 +7025,10 @@ export default function CRM({
             onOpenMatcher={() => setMatcherOpen(true)}
             onImport={collection === 'people' && ((wsType === 'church' && activeScope) || wsType === 'national_admin') ? () => setImportOpen(true) : undefined}
             committeeKey={wsType === 'national_committee' ? currentWorkspace?.committeeKey : undefined}
-            readOnly={wsType === 'national_admin' && (collection === 'churches' || [
+            readOnly={wsType === 'national_admin' && [
               'people', 'families', 'transactions', 'events', 'serviceSchedules', 'groups', 'cellReports',
               'designRequests', 'socialMetrics', 'committeeMembers', 'monthlyReports'
-            ].includes(collection))}
-            createOnly={wsType === 'national_admin' && collection === 'churches'}
+            ].includes(collection)}
             consolidateParentId={
               consolidatePreaching && currentWorkspace?.parentChurchId ? currentWorkspace.parentChurchId : undefined
             }
@@ -7062,6 +7061,8 @@ export default function CRM({
             wsType === 'national_committee'
               ? {
                   ...state,
+                  events: filterEventsForWorkspace(state.events, 'national_committee', '', currentWorkspace.committeeKey) as Row[],
+                  people: state.people.filter(p => state.committeeMembers.some(m => m.personId === p.id && m.committeeKey === currentWorkspace.committeeKey && m.status !== 'Inactivo')),
                   transactions: state.transactions.filter(t => t.committeeKey === currentWorkspace.committeeKey),
                   nationalActivities: state.nationalActivities.filter(
                     a => a.committeeKey === currentWorkspace.committeeKey
@@ -7308,23 +7309,22 @@ function Configuration({ state, onRestore, allowRestore = true, showUsers = fals
       {showUsers && <UsersAdmin state={state} churchId={usersChurchId} />}
 
       <div className="restore-box">
-        <h3>1. Exportar copia de seguridad</h3>
-        <p>Descarga un archivo JSON con todos los datos y fotografías actuales para guardarlo en un lugar seguro.</p>
+        <h3>Guardar una copia de seguridad</h3>
+        <p>Se descarga un archivo con todos los datos y las fotos. Tiene información personal: guardalo en un lugar seguro.</p>
         <div className="configuration-actions">
           <button className="primary-action" onClick={downloadBackup}>
-            <Download size={17} /> Exportar todos los registros (JSON)
+            <Download size={17} /> Descargar la copia
           </button>
           <button className="secondary-action" onClick={() => downloadExcelWorkbook(state)}>
-            <FileSpreadsheet size={17} /> Exportar libro para Excel
+            <FileSpreadsheet size={17} /> Descargar para Excel
           </button>
         </div>
-        <small className="configuration-hint">El libro incluye pestañas de resumen, estado de resultados, patrimonio, personas, familias, asistencias, finanzas, actividades e informes.</small>
+        <small className="configuration-hint">El Excel trae personas, familias, asistencia, dinero, actividades e informes, cada cosa en su hoja.</small>
       </div>
 
-      {!allowRestore && <p className="section-help">La restauración de una copia completa se reserva al espacio local para proteger los registros administrados por cada congregación.</p>}
       {allowRestore && <div className="restore-box">
-        <h3>2. Restaurar desde archivo de respaldo</h3>
-        <p>Carga un archivo de respaldo JSON previamente exportado. El sistema comprobará y validará todos los datos antes de aplicarlos.</p>
+        <h3>Recuperar una copia</h3>
+        <p>Elegí una copia que hayas descargado antes. Primero te mostramos qué trae; nada cambia hasta que confirmes.</p>
 
         <label style={{ display: 'inline-block', cursor: 'pointer' }}>
           <input
@@ -7334,7 +7334,7 @@ function Configuration({ state, onRestore, allowRestore = true, showUsers = fals
             onChange={e => handleFile(e.target.files?.[0])}
           />
           <span className="secondary-action" style={{ display: 'inline-flex', padding: '10px 16px' }}>
-            Seleccionar archivo de respaldo (.json)
+            Elegir el archivo de la copia
           </span>
         </label>
 

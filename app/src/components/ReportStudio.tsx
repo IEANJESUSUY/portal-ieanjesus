@@ -230,6 +230,8 @@ export function reportPeriod(kind: Kind, month: string) {
   }
 }
 
+const monthName = (key: string) => (/^\d{4}-\d{2}$/.test(key) ? new Date(`${key}-15T12:00:00`).toLocaleDateString('es-UY', { month: 'long', year: 'numeric' }) : key)
+
 const inScope = (row: Row, scope: string) => row.churchId === scope || row.preachingPlaceId === scope
 
 // Años con informes (y el actual), del más reciente al más viejo.
@@ -311,7 +313,7 @@ export function ReportHub({
   function open(kind: Kind, existing?: Row, targetChurch?: string) {
     const chId = targetChurch || existing?.churchId || church
     if (!chId && !existing) {
-      setError('Selecciona la congregación cuyo informe deseas consultar o revisar.')
+      setError('Elegí la congregación para ver su informe.')
       return
     }
     const period = reportPeriod(kind, month)
@@ -336,7 +338,7 @@ export function ReportHub({
   useEffect(() => {
     if (wanted === 'monthly' || wanted === 'quarterly') {
       if (scope) open(wanted)
-      else setError('Selecciona una congregación para consultar su informe enviado.')
+      else setError('Elegí una congregación para ver su informe.')
       navigate('/informes', { replace: true })
     }
   }, [wanted, scope])
@@ -401,7 +403,7 @@ export function ReportHub({
   )
 
   const history = state.monthlyReports
-    .filter(r => !church || inScope(r, church))
+    .filter(r => (!church || inScope(r, church)) && !(canReview && !scope && r.status === 'Borrador'))
     .sort((a, b) => String(b.month).localeCompare(String(a.month)))
 
   async function review(record: Row, status: string) {
@@ -476,26 +478,26 @@ export function ReportHub({
 
           <div className="national-kpi-strip" style={{ marginTop: 14 }}>
             <div className="national-kpi-card">
-              <span>Congregaciones evaluadas</span>
+              <span>Congregaciones</span>
               <strong>{mainChurches.length}</strong>
-              <small>Período {monthlyPeriod.key}</small>
+              <small>{monthName(monthlyPeriod.key)}</small>
             </div>
             <div className="national-kpi-card">
-              <span>Informes enviados / recibidos</span>
+              <span>Informes que llegaron</span>
               <strong>
                 {receivedCount} de {mainChurches.length}
               </strong>
               <small>Cumplimiento: {mainChurches.length ? Math.round((receivedCount / mainChurches.length) * 100) : 0}%</small>
             </div>
             <div className="national-kpi-card">
-              <span>Confirmados / Revisados</span>
+              <span>Ya revisados</span>
               <strong>{confirmedCount}</strong>
-              <small>Verificados por Secretaría Nacional</small>
+              <small>por Secretaría Nacional</small>
             </div>
             <div className="national-kpi-card">
-              <span>Pendientes u observados</span>
+              <span>Faltan</span>
               <strong>{mainChurches.length - receivedCount}</strong>
-              <small>Requieren seguimiento</small>
+              <small>por enviar o corregir</small>
             </div>
           </div>
 
@@ -511,7 +513,9 @@ export function ReportHub({
                   r => r.churchId === ch.id && r.month === quarterlyPeriod.key && r.reportType === 'quarterly'
                 )
                 const st = mRep?.status || 'Pendiente'
-                const safeMetrics = reportSourceData(state, ch.id, monthlyPeriod).metrics
+                const safeMetrics = reportSourceData(state, ch.id, monthlyPeriod).metrics as Record<string, number>
+                // Mientras es borrador se muestran las cifras del momento; una vez enviado, las del informe.
+                const shown: Record<string, any> = mRep?.status === 'Borrador' ? safeMetrics : mRep?.metrics || {}
                 return (
                   <article key={ch.id} className="congregation-summary-card">
                     <div className="congregation-card-head">
@@ -522,18 +526,18 @@ export function ReportHub({
                       <span className={`status-pill status-${st}`}>{st}</span>
                     </div>
                     <p style={{ margin: '4px 0 10px', fontSize: '.82rem', color: '#5b6f82' }}>
-                      Pastor: <strong>{ch.pastor || '—'}</strong> · Cuatrimestral ({quarterlyPeriod.key}):{' '}
+                      Pastor: <strong>{ch.pastor || '—'}</strong> · Informe cuatrimestral:{' '}
                       <strong>{qRep?.status || 'Sin entrega'}</strong>
                     </p>
                     {mRep ? (
                       <div className="congregation-card-metrics">
                         <div>
                           <span>Encuentros</span>
-                          <strong>{mRep.metrics?.encounters ?? '—'}</strong>
+                          <strong>{shown.encounters ?? '—'}</strong>
                         </div>
                         <div>
                           <span>Asistencia</span>
-                          <strong>{mRep.metrics?.attendance ?? '—'}</strong>
+                          <strong>{shown.attendance ?? '—'}</strong>
                         </div>
                         <div>
                           <span>Ingresos</span>
@@ -546,7 +550,7 @@ export function ReportHub({
                       </div>
                     ) : (
                       <p style={{ fontSize: '.83rem', color: '#7a8a99', margin: '8px 0' }}>
-                        La congregación aún no envió el informe de {monthlyPeriod.key}.
+                        Todavía no empezó el informe de {monthName(monthlyPeriod.key)}.
                       </p>
                     )}
 
@@ -560,17 +564,17 @@ export function ReportHub({
                           Abrir documento
                         </button>
                       )}
-                      {mRep && ['Enviado', 'Borrador'].includes(mRep.status) && (
+                      {mRep?.status === 'Enviado' && (
                         <button
                           type="button"
                           className="primary-action compact-btn"
                           disabled={pending === mRep.id}
-                          onClick={() => review(mRep, 'Confirmado')}
+                          onClick={() => review(mRep, 'Recibido')}
                         >
                           {pending === mRep.id ? 'Guardando…' : 'Confirmar recepción'}
                         </button>
                       )}
-                      {mRep && mRep.status !== 'Observado' && (
+                      {mRep && !['Observado', 'Borrador'].includes(mRep.status) && (
                         <button
                           type="button"
                           className="secondary-action compact-btn"
@@ -582,7 +586,7 @@ export function ReportHub({
                       )}
                       {whatsappLink(ch.phone) && (
                         <a
-                          href={whatsappLink(ch.phone, `Hola, Dios le bendiga. Le escribimos por el informe mensual de ${monthlyPeriod.key} de ${ch.name}.`)}
+                          href={whatsappLink(ch.phone, `Hola, Dios le bendiga. Le escribimos por el informe de ${monthName(monthlyPeriod.key)} de ${ch.name}.`)}
                           target="_blank"
                           rel="noreferrer"
                           className="link-inline whatsapp-link"
@@ -604,7 +608,7 @@ export function ReportHub({
 
           <details className="report-history" open>
             <summary>
-              Bandeja histórica de informes recibidos <span className="count-pill">{history.length}</span>
+              Todos los informes recibidos <span className="count-pill">{history.length}</span>
             </summary>
             <div className="report-history-list">
               {history.length ? (
@@ -624,7 +628,7 @@ export function ReportHub({
                     >
                       Abrir
                     </button>
-                    {['Enviado', 'Recibido', 'Borrador'].includes(r.status) && (
+                    {['Enviado', 'Recibido'].includes(r.status) && (
                       <button
                         type="button"
                         className="primary-action"
@@ -813,7 +817,7 @@ function ReportStudio({
         : { ...record?.metrics, income: totals.income, expenses: totals.expenses })
     }
     // En un borrador, las cifras automáticas que nadie corrigió se recalculan con lo último anotado.
-    if (!readOnly && !['Enviado', 'Recibido', 'Revisado'].includes(record?.status || '')) {
+    if (!readOnly && !['Enviado', 'Recibido', 'Revisado', 'Confirmado'].includes(record?.status || '')) {
       for (const key of automaticMetricKeys) {
         if (!initialOverrides.includes(key)) initial[key] = totals[key as keyof typeof totals]
       }
@@ -907,7 +911,7 @@ function ReportStudio({
       setMessage(
         nextStatus === 'Enviado'
           ? 'Informe enviado. Ya figura en las entregas de la Administración Nacional de este espacio local.'
-          : 'Borrador guardado. Puedes cerrar y continuar más tarde.'
+          : 'Borrador guardado. Podés cerrar y seguir más tarde.'
       )
       if (closeAfter) onClose()
     } catch (e) {
@@ -1177,11 +1181,11 @@ function ReportStudio({
                 role="alertdialog"
                 aria-label={closeQuestion ? 'Cambios sin guardar' : 'Confirmar envío'}
               >
-                <h3>{closeQuestion ? 'Tienes cambios sin guardar' : '¿Enviar este informe?'}</h3>
+                <h3>{closeQuestion ? 'Tenés cambios sin guardar' : '¿Enviar este informe?'}</h3>
                 <p>
                   {closeQuestion
-                    ? 'Guarda el borrador para continuar después sin perder lo que escribiste.'
-                    : 'Revisa los datos y las fotografías. Se guardará esta versión y aparecerá como enviada en la administración nacional.'}
+                    ? 'Guardá el borrador para seguir después sin perder lo que escribiste.'
+                    : 'Revisá los datos y las fotos. Al enviarlo, le llega a la Administración Nacional.'}
                 </p>
                 <div>
                   <button
