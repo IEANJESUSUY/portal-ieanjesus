@@ -2,6 +2,7 @@
 // Cada uno es una sola pantalla con lo justo. El pastor usa los mismos para corregir.
 import { useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, Camera, Check, CheckCircle2, Trash2 } from 'lucide-react'
+import { Dictate } from '../components/Dictate'
 import { LOCAL_ACTIVITY_KINDS } from '../../shared/catalog.mjs'
 import { compressFor, money, today, type Row, type State } from '../utils'
 import { localCommitteeName, requestFigures, weekOf, JUNTA } from './model'
@@ -82,26 +83,36 @@ export function ActivityForm({ context, row, save, onExit, defaultDate, exitLabe
       <div className="qm-card"><WhenField value={draft.date} onChange={date => set({ date })} /></div>
       <div className="qm-card">
         {visit && (
-          <label className="qm-field">
-            <span>¿A quién visitaron?</span>
-            <input value={draft.families} onChange={e => set({ families: e.target.value })} placeholder="Ej. Familia Pérez" />
-          </label>
+          <Dictate side label="a quién fueron a ver" max={300} value={draft.families} onChange={families => set({ families })}>
+            <label className="qm-field">
+              <span>¿A quién visitaron?</span>
+              <input value={draft.families} onChange={e => set({ families: e.target.value })} placeholder="Ej. Familia Pérez" />
+            </label>
+          </Dictate>
         )}
-        <label className="qm-field">
-          <span>Título{visit || draft.kind === 'Reunión' ? ' (opcional)' : ''}</span>
-          <input value={draft.name} maxLength={120} onChange={e => set({ name: e.target.value })} placeholder={hint.title} />
-        </label>
-        <label className="qm-field">
-          <span>{draft.kind === 'Reunión' ? 'Temas tratados' : '¿Qué se hizo?'}</span>
-          <textarea rows={4} maxLength={3500} value={draft.description} onChange={e => set({ description: e.target.value })} placeholder={hint.body} />
-        </label>
+        <Dictate side label="cómo se llama la actividad" max={120} value={draft.name} onChange={name => set({ name })}>
+          <label className="qm-field">
+            <span>Título{visit || draft.kind === 'Reunión' ? ' (opcional)' : ''}</span>
+            <input value={draft.name} maxLength={120} onChange={e => set({ name: e.target.value })} placeholder={hint.title} />
+          </label>
+        </Dictate>
+        <Dictate label="qué se hizo" value={draft.description} onChange={description => set({ description })}>
+          <label className="qm-field">
+            <span>{draft.kind === 'Reunión' ? 'Temas tratados' : '¿Qué se hizo?'}</span>
+            <textarea rows={4} maxLength={3500} value={draft.description} onChange={e => set({ description: e.target.value })} placeholder={hint.body} />
+          </label>
+        </Dictate>
         {!visit && <Counter label="¿Cuántos fueron?" hint="Más o menos está bien" value={Number(draft.attendance || 0)} onChange={attendance => set({ attendance })} />}
         {!more ? (
           <button type="button" className="qm-link" onClick={() => setMore(true)}>Agregar lugar o resultados</button>
         ) : (
           <>
-            <label className="qm-field"><span>Lugar (opcional)</span><input value={draft.place} onChange={e => set({ place: e.target.value })} placeholder="Ej. El templo" /></label>
-            <label className="qm-field"><span>Resultados (opcional)</span><textarea rows={3} value={draft.results} onChange={e => set({ results: e.target.value })} placeholder="Ej. Dos familias empezaron a venir a los cultos." /></label>
+            <Dictate side label="dónde fue" max={300} value={draft.place} onChange={place => set({ place })}>
+              <label className="qm-field"><span>Lugar (opcional)</span><input value={draft.place} onChange={e => set({ place: e.target.value })} placeholder="Ej. El templo" /></label>
+            </Dictate>
+            <Dictate label="qué resultó" value={draft.results} onChange={results => set({ results })}>
+              <label className="qm-field"><span>Resultados (opcional)</span><textarea rows={3} value={draft.results} onChange={e => set({ results: e.target.value })} placeholder="Ej. Dos familias empezaron a venir a los cultos." /></label>
+            </Dictate>
           </>
         )}
       </div>
@@ -174,10 +185,12 @@ export function MoneyForm({ context, row, save, onExit, defaultDate, exitLabel =
           <input inputMode="decimal" aria-label="Importe en pesos" placeholder="0" value={amountText} onChange={e => setAmountText(e.target.value.replace(/[^\d.,]/g, ''))} />
         </label>
         {income && <ChipField label="¿De qué es?" options={INCOME_KINDS} value={kind} onChange={setKind} />}
-        <label className="qm-field">
-          <span>{income ? 'Detalle (opcional)' : '¿En qué se gastó?'}</span>
-          <input value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder={income ? 'Ej. Venta de empanadas' : 'Ej. Materiales para el arca'} />
-        </label>
+        <Dictate side label="de qué es el dinero" max={120} value={name} onChange={setName}>
+          <label className="qm-field">
+            <span>{income ? 'Detalle (opcional)' : '¿En qué se gastó?'}</span>
+            <input value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder={income ? 'Ej. Venta de empanadas' : 'Ej. Materiales para el arca'} />
+          </label>
+        </Dictate>
       </div>
       <div className="qm-card"><WhenField value={date} onChange={setDate} /></div>
       <label className="qm-photo">
@@ -266,10 +279,12 @@ export function DeliveryForm({ state, assignment, activity, save, onExit }: { st
         <>
           <div className="qm-card"><WhenField value={date} onChange={setDate} question="¿Cuándo lo hicieron?" /></div>
           <div className="qm-card">
-            <label className="qm-field">
-              <span>¿Cómo fue?</span>
-              <textarea rows={4} maxLength={3500} value={description} onChange={e => setDescription(e.target.value)} placeholder="Ej. Dirigió el hermano Luis. Hubo un testimonio y oramos por las misiones." />
-            </label>
+            <Dictate label="cómo fue" value={description} onChange={setDescription}>
+              <label className="qm-field">
+                <span>¿Cómo fue?</span>
+                <textarea rows={4} maxLength={3500} value={description} onChange={e => setDescription(e.target.value)} placeholder="Ej. Dirigió el hermano Luis. Hubo un testimonio y oramos por las misiones." />
+              </label>
+            </Dictate>
             <PhotosField photos={photos} max={2} label="Agregar fotos" onChange={setPhotos} onError={setError} />
           </div>
           <div className="qm-card">
@@ -351,10 +366,12 @@ export function CellForm({ churchId, group, leader, row, save, onExit }: { churc
           <span>Ofrenda</span>
           <input inputMode="decimal" value={offering} onChange={e => setOffering(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="$ 0" />
         </label>
-        <label className="qm-field">
-          <span>Novedades o testimonio (opcional)</span>
-          <textarea rows={3} maxLength={3500} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Ej. Vino un matrimonio nuevo del barrio." />
-        </label>
+        <Dictate label="qué hay de nuevo" value={notes} onChange={setNotes}>
+          <label className="qm-field">
+            <span>Novedades o testimonio (opcional)</span>
+            <textarea rows={3} maxLength={3500} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Ej. Vino un matrimonio nuevo del barrio." />
+          </label>
+        </Dictate>
         <PhotosField photos={photos} max={3} label="Agregar foto de la reunión" onChange={setPhotos} onError={setError} />
         {row?.drivePhotos?.length > 0 && <p className="qm-hint">{row?.drivePhotos.length === 1 ? 'Hay 1 foto guardada' : `Hay ${row?.drivePhotos.length} fotos guardadas`} en el Drive de la iglesia.</p>}
       </div>

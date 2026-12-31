@@ -17,7 +17,7 @@ step(['scripts/build-web.mjs'], {
 })
 
 const tests = [
-  'botones 1/3', 'botones 2/3', 'botones 3/3', 'vinculo', 'recorrido', 'base-central', 'portal-local', 'portal-local-web', 'personas', 'informe', 'avisos', 'roles', 'comites-pastor',
+  'botones 1/3', 'botones 2/3', 'botones 3/3', 'vinculo', 'recorrido', 'base-central', 'portal-local', 'portal-local-web', 'personas', 'informe', 'dictar', 'avisos', 'roles', 'comites-pastor',
   'congregacion', 'nacional', 'inicio-vacio', 'censo', 'formulario', 'app-instalable', 'seguridad', 'avisos-servidor', 'avisos-celular', 'fotos-drive'
 ]
 let failed = 0

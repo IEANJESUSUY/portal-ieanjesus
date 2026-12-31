@@ -17,6 +17,7 @@ import {
   Send,
   X
 } from 'lucide-react'
+import { Dictate } from './Dictate'
 import { personAgeCategory } from '../../shared/catalog.mjs'
 import { PHOTO } from '../utils'
 import logoSecretaria from '../assets/logo-secretaria-nacional.png'
@@ -1562,14 +1563,16 @@ function DocumentPages(data: DocumentData & { only?: number; edit?: DocumentEdit
                   </h3>
                 </div>
                 {edit ? (
-                  <textarea
-                    className="ofi-activity-text ofi-input"
-                    aria-label="Qué se hizo en la actividad"
-                    placeholder="Contá qué se hizo, cuándo, quiénes participaron y cómo resultó…"
-                    maxLength={6000}
-                    value={p.body}
-                    onChange={e => edit.page(i, { body: e.target.value })}
-                  />
+                  <Dictate label="esta actividad" max={6000} value={p.body} onChange={body => edit.page(i, { body })}>
+                    <textarea
+                      className="ofi-activity-text ofi-input"
+                      aria-label="Qué se hizo en la actividad"
+                      placeholder="Contá qué se hizo, cuándo, quiénes participaron y cómo resultó…"
+                      maxLength={6000}
+                      value={p.body}
+                      onChange={e => edit.page(i, { body: e.target.value })}
+                    />
+                  </Dictate>
                 ) : (
                   <p className="ofi-activity-text">{p.body || ' '}</p>
                 )}
@@ -1640,14 +1643,16 @@ function DocumentPages(data: DocumentData & { only?: number; edit?: DocumentEdit
               <>
                 <h3 className="ofi-chart-title"><b>OBSERVACIONES</b> GENERALES</h3>
                 {edit ? (
-                  <textarea
-                    className="ofi-activity-text ofi-notes ofi-input"
-                    aria-label="Observaciones generales del informe"
-                    placeholder="Avances, necesidades o algo que quieras contar del período (opcional)…"
-                    maxLength={4000}
-                    value={data.summary}
-                    onChange={e => edit.text('summary', e.target.value)}
-                  />
+                  <Dictate label="observaciones generales" max={4000} value={data.summary} onChange={text => edit.text('summary', text)}>
+                    <textarea
+                      className="ofi-activity-text ofi-notes ofi-input"
+                      aria-label="Observaciones generales del informe"
+                      placeholder="Avances, necesidades o algo que quieras contar del período (opcional)…"
+                      maxLength={4000}
+                      value={data.summary}
+                      onChange={e => edit.text('summary', e.target.value)}
+                    />
+                  </Dictate>
                 ) : (
                   <p className="ofi-activity-text ofi-notes">{data.summary}</p>
                 )}

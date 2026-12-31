@@ -43,6 +43,7 @@ import {
   LOCAL_COMMITTEES,
   DEFAULT_AGE_RANGES
 } from '../shared/catalog.mjs'
+import { Dictate } from './components/Dictate'
 import { empty as emptyState, localApi } from './local-data'
 import { CloudLogin } from './components/CloudLogin'
 import { UsersAdmin } from './components/UsersAdmin'
@@ -4864,14 +4865,18 @@ function CongregationReturnForm({
           />
         </label>
 
-        <label style={{ gridColumn: '1 / -1' }}>
-          <span>Descripción de lo realizado</span>
-          <textarea
-            value={description}
-            onChange={e => setDescription(e.target.value)}
-            placeholder="Breve reseña de la actividad..."
-          />
-        </label>
+        <div style={{ gridColumn: '1 / -1' }}>
+          <Dictate label="descripción de lo realizado" value={description} onChange={setDescription}>
+            <label>
+              <span>Descripción de lo realizado</span>
+              <textarea
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                placeholder="Breve reseña de la actividad..."
+              />
+            </label>
+          </Dictate>
+        </div>
       </div>
 
       {activity.requiresOffering !== 'No' && (
@@ -5021,14 +5026,16 @@ function CongregationReturnForm({
         </div>
       </section>
 
-      <label style={{ display: 'block', marginTop: 16 }}>
-        <span>Comentarios u observaciones finales</span>
-        <textarea
-          value={notes}
-          onChange={e => setNotes(e.target.value)}
-          placeholder="Detalles a tener en cuenta por el comité..."
-        />
-      </label>
+      <Dictate label="comentarios finales" value={notes} onChange={setNotes}>
+        <label style={{ display: 'block', marginTop: 16 }}>
+          <span>Comentarios u observaciones finales</span>
+          <textarea
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            placeholder="Detalles a tener en cuenta por el comité..."
+          />
+        </label>
+      </Dictate>
 
       {error && (
         <p role="alert" className="crm-error">

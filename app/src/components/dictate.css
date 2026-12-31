@@ -1,0 +1,23 @@
+/* Botón «Dictar»: debajo de los cuadros grandes y al costado de los renglones. */
+.dictate { display: grid; gap: 8px; min-width: 0; }
+.dictate.side { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.dictate .dictate-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px;
+  border: 0; border-radius: 14px; background: #E8EEF9; color: #17305C;
+  font: inherit; font-size: 16px; font-weight: 700; line-height: 1; letter-spacing: normal; text-transform: none; cursor: pointer;
+}
+.dictate.side .dictate-button { padding: 0 14px; }
+.dictate-button:hover { background: #DBE5F6; }
+.dictate-button:focus-visible { outline: 3px solid rgba(23, 48, 92, .35); outline-offset: 2px; }
+.dictate.on .dictate-button { background: #B3261E; color: #fff; }
+.dictate.on :is(textarea, input) { box-shadow: 0 0 0 3px rgba(179, 38, 30, .28) !important; }
+.dictate .dictate-status { grid-column: 1 / -1; margin: 0; color: #B3261E; font-size: 15px; font-weight: 600; line-height: 1.4; text-align: left; }
+.dictate .dictate-status:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .dictate.on .dictate-button { animation: dictate-pulse 1.6s ease-out infinite; }
+}
+@keyframes dictate-pulse {
+  from { box-shadow: 0 0 0 0 rgba(179, 38, 30, .45); }
+  to { box-shadow: 0 0 0 12px rgba(179, 38, 30, 0); }
+}
+@media print { .dictate-button, .dictate-status { display: none !important; } }

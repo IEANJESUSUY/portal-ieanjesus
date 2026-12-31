@@ -35,6 +35,7 @@ import {
   plural,
   today
 } from '../utils'
+import { Dictate } from './Dictate'
 import { NATIONAL_COMMITTEES } from '../../shared/catalog.mjs'
 import { EXPENSE_ITEMS, INCOME_ITEMS } from '../finance'
 import { can, type Role } from '../roles'
@@ -1452,10 +1453,12 @@ function RequestAnswer({
       )}
 
       <div className="qm-card">
-        <label className="qm-field">
-          <span>¿Algo para contar? (opcional)</span>
-          <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Ej. Fue de bendición, se convirtieron 2 personas." />
-        </label>
+        <Dictate label="algo para contar" value={description} onChange={setDescription}>
+          <label className="qm-field">
+            <span>¿Algo para contar? (opcional)</span>
+            <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Ej. Fue de bendición, se convirtieron 2 personas." />
+          </label>
+        </Dictate>
         {photos.length > 0 && (
           <div className="qm-request-photos">
             {photos.map((p, i) => (
